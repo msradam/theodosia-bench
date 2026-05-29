@@ -40,6 +40,25 @@ the model already succeeds), the unified picture: FSM enforcement is
 capability-neutral where the model is competent and a real uplift where it fails
 procedurally, plus free audit/replay/fork.
 
+## Cross-family probe: Claude Haiku on retail (8 tasks x 2 trials)
+
+Second model (different family, Anthropic). Clean substrate: 0% tool-error, no
+empties, no rate-limit death at concurrency 2. But Haiku is DETERMINISTIC, not
+flaky: per task it scores 2/2 or 0/2 (pass^1 = pass^2 = 0.62), no trial variance.
+raw 10/16 (0.62) vs retail_gate 11/16 (0.69): the gate moved 2 of the 3
+consistently-failed tasks off zero (0/2 -> 1/2) but regressed one it had aced
+(2/2 -> 1/2). Net +1 on 16 sims = within noise. Not a replication.
+
+Interpretation (coherent with everything): the gate's refuse-retry perturbs a
+strong model's deterministic behavior, sometimes helping, sometimes hurting,
+because a strong model rarely slips procedurally so there is little to fix. The
+gate's benefit scales with the baseline's procedure-failure rate.
+
+Unified picture across all runs: Phoebe (Kimi SRE, procedure-collapse) big
+uplift 0.15->1.0; retail (Qwen, flaky) +15 pts real; retail (Haiku, strong) noise;
+telecom (Qwen, near-ceiling) parity. Thesis: FSM enforcement helps in proportion
+to the baseline's procedure-failure rate, neutral otherwise.
+
 ## To harden (next)
 
 - Scale to ~40-60 of retail's 114 tasks (n=12 is ~2 SE; real but not bulletproof).
