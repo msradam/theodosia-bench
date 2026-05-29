@@ -27,6 +27,8 @@ from fsm_agent import (  # noqa: E402
     FSMTelecomAgent,
     FSMTelecomAgentLegible,
     FSMStateFlowAgent,
+    RetailGateAgent,
+    RetailStateFlowAgent,
 )
 import robust  # noqa: E402
 
@@ -41,6 +43,8 @@ fsm_agent.generate = robust.robust_generate  # fsm_agent bound `generate` at imp
 registry.register_agent(FSMTelecomAgent, "fsm_telecom")
 registry.register_agent(FSMTelecomAgentLegible, "fsm_legible")
 registry.register_agent(FSMStateFlowAgent, "fsm_stateflow")
+registry.register_agent(RetailGateAgent, "retail_gate")
+registry.register_agent(RetailStateFlowAgent, "retail_stateflow")
 
 
 def _assistant_actions(task):
@@ -63,7 +67,7 @@ ACCOUNT_TASKS = [
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--agent", default="fsm_telecom", choices=["llm_agent", "fsm_telecom", "fsm_legible", "fsm_stateflow"])
+    p.add_argument("--agent", default="fsm_telecom", choices=["llm_agent", "fsm_telecom", "fsm_legible", "fsm_stateflow", "retail_gate", "retail_stateflow"])
     p.add_argument("--model", required=True)
     p.add_argument("--trials", type=int, default=4)
     p.add_argument("--max-steps", type=int, default=50)

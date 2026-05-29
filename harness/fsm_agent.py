@@ -211,6 +211,8 @@ class FSMStateFlowAgent(FSMTelecomAgent):
             return "RESOLVE"
         return "CONFIRM"
 
+    _PHASE_PROMPTS = PHASE_PROMPTS
+
     def generate_next_message(self, message, state):
         if isinstance(message, MultiToolMessage):
             state.messages.extend(message.tool_messages)
@@ -220,7 +222,7 @@ class FSMStateFlowAgent(FSMTelecomAgent):
         for attempt in range(self.MAX_GATE_RETRIES + 1):
             # Merge the phase prompt INTO the single system message; a second
             # system message is rejected by some OpenAI-compatible endpoints.
-            phase_text = PHASE_PROMPTS[self._phase(state)]
+            phase_text = self._PHASE_PROMPTS[self._phase(state)]
             sys_content = "\n\n".join(
                 [m.content for m in state.system_messages] + [phase_text]
             )
@@ -248,3 +250,70 @@ class FSMStateFlowAgent(FSMTelecomAgent):
                     )
                 )
         return am, state
+
+
+# ---------------------------------------------------------------------------
+# Retail domain
+# ---------------------------------------------------------------------------
+RETAIL_AUTH = {"find_user_id_by_name_zip", "find_user_id_by_email", "get_user_details"}
+RETAIL_INSPECT = {"get_order_details", "get_product_details", "get_user_details", "list_all_product_types"}
+RETAIL_WRITES = {
+    "cancel_pending_order",
+    "modify_pending_order_address",
+    "modify_pending_order_items",
+    "modify_pending_order_payment",
+    "modify_user_address",
+    "return_delivered_order_items",
+    "exchange_delivered_order_items",
+}
+RETAIL_ORDER_WRITES = RETAIL_WRITES - {"modify_user_address"}
+
+RETAIL_PHASE_PROMPTS = {
+    "IDENTIFY": "PHASE 1/3 - IDENTIFY. Locate and verify the user (find_user_id_by_email, find_user_id_by_name_zip, or get_user_details) before any order or account action.",
+    "INSPECT": "PHASE 2/3 - INSPECT. Look up the relevant order with get_order_details and check its status before acting (cancel/modify require status 'pending'; return/exchange require 'delivered'). Gather product details if a change is involved.",
+    "ACT": "PHASE 3/3 - ACT. Confirm the order id and the exact details with the user, THEN perform the action. Cancel/modify/return/exchange can each be done only once per order, so make sure everything is confirmed first.",
+    "DONE": "DONE. The action is complete. Verify and confirm the outcome to the user.",
+}
+
+
+def _retail_gate(tool_name, done):
+    authed = bool(done & RETAIL_AUTH)
+    inspected_order = "get_order_details" in done
+    if tool_name in RETAIL_WRITES and not authed:
+        return False, "locate and verify the user first (find_user_id_by_email / find_user_id_by_name_zip / get_user_details) before any order or account change."
+    if tool_name in RETAIL_ORDER_WRITES and not inspected_order:
+        return False, "check the order with get_order_details and confirm its status before acting (cancel/modify require 'pending'; return/exchange require 'delivered')."
+    if tool_name == "transfer_to_human_agents":
+        if not authed:
+            return False, "locate the user first before transferring."
+        if not (done & RETAIL_INSPECT):
+            return False, "inspect the relevant order/account before transferring; try to resolve first."
+        return True, None
+    return True, None
+
+
+class RetailGateAgent(FSMTelecomAgent):
+    """Retail B1: gate only (authenticate first, inspect order before acting on
+    it, no premature transfer), terse refusals, open toolset."""
+
+    def _gate(self, tool_name, state):
+        return _retail_gate(tool_name, self._executed_tools(state))
+
+
+class RetailStateFlowAgent(FSMStateFlowAgent):
+    """Retail B3: retail gate + StateFlow per-phase prompts."""
+
+    _PHASE_PROMPTS = RETAIL_PHASE_PROMPTS
+
+    def _gate(self, tool_name, state):
+        return _retail_gate(tool_name, self._executed_tools(state))
+
+    def _phase(self, state):
+        done = self._executed_tools(state)
+        if not (done & RETAIL_AUTH):
+            return "IDENTIFY"
+        if "get_order_details" not in done and not (done & RETAIL_WRITES):
+            return "INSPECT"
+        if not (done & RETAIL_WRITES):
+            return "ACT"
+        return "DONE"
