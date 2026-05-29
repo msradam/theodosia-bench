@@ -42,6 +42,18 @@ TRANSFER = "transfer_to_human_agents"
 
 GATE_PREFIX = "[procedure] Refused: "
 
+MACHINERY_MANUAL = """
+<procedure_controller>
+You are operating through a procedure controller. Some actions have
+prerequisites and may be declined. A declined action is not an error and not a
+dead end: the response tells you what must happen first and which actions are
+available to you right now. When you see a [controller] message, perform one of
+the listed permitted actions to satisfy the prerequisite, then continue toward
+resolving the user's request. Work the procedure to completion rather than
+handing off prematurely.
+</procedure_controller>
+""".strip()
+
 
 class FSMTelecomAgent(LLMAgent):
     MAX_GATE_RETRIES = 4
@@ -123,18 +135,44 @@ class FSMTelecomAgent(LLMAgent):
 
             state.messages.append(am)
             for tc, (ok, reason) in verdicts:
-                content = (
-                    GATE_PREFIX + reason
-                    if not ok
-                    else "[procedure] Skipped: reissue a single valid tool call."
-                )
                 state.messages.append(
                     ToolMessage(
                         id=tc.id or "call_0",
                         role="tool",
-                        content=content,
+                        content=self._refusal_message(ok, reason, state),
                         error=True,
                         requestor="assistant",
                     )
                 )
         return am, state
+
+    def _refusal_message(self, ok: bool, reason: Optional[str], state) -> str:
+        if ok:
+            return "[procedure] Skipped: another call was refused; reissue a single valid tool call."
+        return GATE_PREFIX + reason
+
+
+class FSMTelecomAgentLegible(FSMTelecomAgent):
+    """Condition B2: same gate, but the machinery is made legible to the model.
+
+    Adds a task-agnostic operating manual to the system prompt and includes the
+    currently-permitted actions in every refusal, mirroring Theodosia's
+    valid_next_actions. Tests whether the FSM's value comes from legibility, not
+    just enforcement.
+    """
+
+    @property
+    def system_prompt(self) -> str:
+        return super().system_prompt + "\n\n" + MACHINERY_MANUAL
+
+    def _permitted_now(self, state) -> list[str]:
+        return [t.name for t in self.tools if self._gate(t.name, state)[0]]
+
+    def _refusal_message(self, ok: bool, reason: Optional[str], state) -> str:
+        if ok:
+            return "[controller] Skipped: reissue a single valid tool call."
+        permitted = ", ".join(self._permitted_now(state))
+        return (
+            f"[controller] Declined: {reason} Permitted now: {permitted}. "
+            f"Do one of these, then continue."
+        )

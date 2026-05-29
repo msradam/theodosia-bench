@@ -23,7 +23,7 @@ if os.environ.get("TOGETHER_API_KEY") and not os.environ.get("OPENAI_API_KEY"):
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fsm_agent  # noqa: E402
-from fsm_agent import FSMTelecomAgent  # noqa: E402
+from fsm_agent import FSMTelecomAgent, FSMTelecomAgentLegible  # noqa: E402
 import robust  # noqa: E402
 
 from tau2.registry import registry  # noqa: E402
@@ -35,19 +35,24 @@ _stats = robust.install()
 fsm_agent.generate = robust.robust_generate  # fsm_agent bound `generate` at import
 
 registry.register_agent(FSMTelecomAgent, "fsm_telecom")
+registry.register_agent(FSMTelecomAgentLegible, "fsm_legible")
 
-# account-side intents: agent write tools are the resolution; baseline scores 0/4
+# account-side intents: the agent's own write tools are the resolution.
+# Last two are transfer-guard cases (correct action is to escalate), included
+# to check the gate does not wrongly force an action when transfer is right.
 ACCOUNT_TASKS = [
     "user_abroad_roaming_disabled_off",
     "user_abroad_roaming_disabled_on",
     "data_usage_exceeded",
     "overdue_bill_suspension",
+    "contract_end_suspension",
+    "lock_sim_card_pin",
 ]
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--agent", default="fsm_telecom", choices=["llm_agent", "fsm_telecom"])
+    p.add_argument("--agent", default="fsm_telecom", choices=["llm_agent", "fsm_telecom", "fsm_legible"])
     p.add_argument("--model", required=True)
     p.add_argument("--trials", type=int, default=4)
     p.add_argument("--max-steps", type=int, default=50)
