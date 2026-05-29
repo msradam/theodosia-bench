@@ -8,7 +8,17 @@ ROOT="$PWD"
 export TAU2_DATA_DIR="$ROOT/vendor/tau2-bench/data"
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
 
-: "${AGENT_LLM:?set AGENT_LLM to a litellm model string, e.g. AGENT_LLM=anthropic/claude-opus-4-8 (a mid-tier model surfaces more procedure failures to analyze)}"
+# litellm's native together_ai provider drops tools/tool_choice, which breaks
+# tau2's function-calling agent. Together also exposes an OpenAI-compatible
+# endpoint that passes tools through, so route Together models via the openai
+# provider (use AGENT_LLM=openai/<together-model-id>). Bridges only when a
+# Together key is present and no real OpenAI key is set.
+if [ -n "${TOGETHER_API_KEY:-}" ] && [ -z "${OPENAI_API_KEY:-}" ]; then
+  export OPENAI_API_KEY="$TOGETHER_API_KEY"
+  export OPENAI_BASE_URL="${OPENAI_BASE_URL:-https://api.together.xyz/v1}"
+fi
+
+: "${AGENT_LLM:?set AGENT_LLM to a litellm model string, e.g. AGENT_LLM=openai/moonshotai/Kimi-K2.6 (Together via the openai-compatible route); a mid-tier model surfaces more procedure failures to analyze}"
 USER_LLM="${USER_LLM:-gpt-4.1}"
 DOMAIN="${DOMAIN:-telecom}"
 TASK_SET="${TASK_SET:-telecom_small}"
