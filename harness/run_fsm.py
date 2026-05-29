@@ -75,8 +75,11 @@ def main() -> None:
     args = p.parse_args()
 
     if args.full_account > 0:
+        # single-issue account tasks only ('|' marks compound multi-issue tasks
+        # that are below the model's capability floor and uninformative)
         acct = sorted(
-            [t for t in get_tasks_full() if _assistant_actions(t)], key=lambda t: t.id
+            [t for t in get_tasks_full() if _assistant_actions(t) and "|" not in t.id],
+            key=lambda t: t.id,
         )
         tasks = acct[: args.full_account]
     else:

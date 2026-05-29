@@ -218,8 +218,13 @@ class FSMStateFlowAgent(FSMTelecomAgent):
             state.messages.append(message)
 
         for attempt in range(self.MAX_GATE_RETRIES + 1):
-            phase_msg = SystemMessage(role="system", content=PHASE_PROMPTS[self._phase(state)])
-            messages = state.system_messages + [phase_msg] + state.messages
+            # Merge the phase prompt INTO the single system message; a second
+            # system message is rejected by some OpenAI-compatible endpoints.
+            phase_text = PHASE_PROMPTS[self._phase(state)]
+            sys_content = "\n\n".join(
+                [m.content for m in state.system_messages] + [phase_text]
+            )
+            messages = [SystemMessage(role="system", content=sys_content)] + state.messages
             am = generate(model=self.llm, tools=self.tools, messages=messages, **self.llm_args)
             if not am.is_tool_call():
                 state.messages.append(am)
