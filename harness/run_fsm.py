@@ -22,11 +22,17 @@ if os.environ.get("TOGETHER_API_KEY") and not os.environ.get("OPENAI_API_KEY"):
     os.environ.setdefault("OPENAI_BASE_URL", "https://api.together.xyz/v1")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fsm_agent  # noqa: E402
 from fsm_agent import FSMTelecomAgent  # noqa: E402
+import robust  # noqa: E402
 
 from tau2.registry import registry  # noqa: E402
 from tau2.run import run_tasks  # noqa: E402
 from tau2.domains.telecom.environment import get_tasks_small  # noqa: E402
+
+# tolerate empty completions from thinking models (neutral across conditions)
+_stats = robust.install()
+fsm_agent.generate = robust.robust_generate  # fsm_agent bound `generate` at import
 
 registry.register_agent(FSMTelecomAgent, "fsm_telecom")
 
@@ -74,6 +80,10 @@ def main() -> None:
         seed=300,
     )
     print(f">> saved: {args.save_to}  ({len(results.simulations)} sims)")
+    print(
+        f">> empty-completion handling: {_stats['calls']} generate calls, "
+        f"{_stats['retried']} retries, {_stats['injected']} injected continuations"
+    )
 
 
 if __name__ == "__main__":
