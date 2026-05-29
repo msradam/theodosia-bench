@@ -14,8 +14,19 @@ hypothesis predicts. Cheapest-first. No FSM is built until Stage 1 says go.
 - Domain: `telecom`, task set `telecom_small` (20 tasks). `telecom-workflow`
   exists as a separate domain (step-by-step policy), a ready FSM seed for later.
 
-Before running, copy `.env.example` to `.env` and fill `OPENAI_API_KEY`
-(user simulator + default) and `ANTHROPIC_API_KEY` (Claude agent).
+Keys are managed with `envchain` (macOS Keychain), namespace `ai`; no `.env`
+on disk. Prefix runs with `envchain ai`. The agent model and task counts are
+not secrets, so set them as ordinary env vars in front of `envchain`:
+
+```bash
+AGENT_LLM=... NUM_TASKS=n NUM_TRIALS=k envchain ai ./scripts/smoke_baseline.sh
+```
+
+The user simulator defaults to `gpt-4.1`, so `OPENAI_API_KEY` must be in the
+`ai` namespace (`envchain --set ai OPENAI_API_KEY`). If you would rather not
+use OpenAI, set `USER_LLM` to a model on a provider you have a key for (e.g.
+a Together model), with the caveat that it deviates from tau2's standard
+gpt-4.1 user simulator and weakens comparability to the published numbers.
 
 ## Stage 0: plumbing (~$1)
 
@@ -23,8 +34,8 @@ Run a handful of baseline tasks, one trial, confirm it completes and saves
 results.
 
 ```bash
-AGENT_LLM=anthropic/claude-opus-4-8 NUM_TASKS=3 NUM_TRIALS=1 \
-  ./scripts/smoke_baseline.sh
+AGENT_LLM=together_ai/moonshotai/Kimi-K2.6 NUM_TASKS=3 NUM_TRIALS=1 \
+  envchain ai ./scripts/smoke_baseline.sh
 ```
 
 ## Stage 1: failure-mode analysis (~$5-15, the go/no-go, still no FSM)
@@ -33,8 +44,8 @@ Run more tasks with enough trials to see pass^k, then read the classified
 failures.
 
 ```bash
-AGENT_LLM=<mid-tier model> NUM_TASKS=20 NUM_TRIALS=4 \
-  ./scripts/smoke_baseline.sh
+AGENT_LLM=together_ai/moonshotai/Kimi-K2.6 NUM_TASKS=20 NUM_TRIALS=4 \
+  envchain ai ./scripts/smoke_baseline.sh
 ```
 
 `scripts/smoke_baseline.sh` runs stock `tau2 run` (agent `llm_agent`, no
