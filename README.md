@@ -60,11 +60,14 @@ determined by tau2's own evaluation (see scoping notes).
 
 ## Status
 
-Scoping the tau2-bench agent interface and integration cost. Build order:
-integrate, validate on one or two tasks cheaply, then run the graded pass^k
-sweep. The graded sweep is LLM-heavy (agent plus user simulator, times k
-trials, times seeds); it runs only after the integration is verified on a
-small sample.
+Smoke harness built. tau2-bench is pinned as a submodule at v0.2.0
+(tau-squared); a Python 3.13 venv has it installed editable. `scripts/`
+and `harness/` run the stock baseline on `telecom_small` and classify the
+failures (pass^k decay, termination reasons, procedure-shaped vs
+content-shaped). See `docs/smoke-plan.md`. The baseline run needs API keys
+and costs a few dollars; everything up to the API call is verified. Next:
+run Stage 0/1 to decide whether the failures are FSM-addressable before
+building any FSM.
 
 ## Layout
 
