@@ -1,0 +1,25 @@
+# tau2 telecom baseline failure-mode report
+results : results/runs/smoke_telecom_openai_meta-llama_Llama-3_3-70B-Instruct-Turbo_t20x4.json
+sims    : 80 over 20 tasks
+
+avg_reward : 0.100
+pass^k     : k=1:0.10  k=2:0.02  k=3:0.00  k=4:0.00
+decay      : pass^1 - pass^4 = +0.10
+
+success    : 8/80
+failures   : 72
+   18  procedure: skipped/botched a required action (provable)
+    9  procedure: ran out of steps (trail-off)
+   45  ambiguous: no agent write action (dual-control; read transcript)
+    0  content: acted, wrong outcome/values (not FSM-addressable)
+
+procedure-shaped FLOOR (provable): 27/72 = 38% of failures
+ambiguous (likely mix of premature-transfer and misdiagnosis): 45
+content-shaped (not FSM-addressable): 0
+
+most-skipped required actions (these are the FSM gate targets):
+  enable_roaming           7
+  refuel_data              4
+  send_payment_request     4
+  resume_line              4
+  transfer_to_human_agents 3
