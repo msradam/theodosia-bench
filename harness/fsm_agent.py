@@ -24,6 +24,7 @@ from tau2.agent.base import ValidAgentInputMessage
 from tau2.data_model.message import (
     AssistantMessage,
     MultiToolMessage,
+    SystemMessage,
     ToolMessage,
 )
 from tau2.utils.llm_utils import generate
@@ -176,3 +177,69 @@ class FSMTelecomAgentLegible(FSMTelecomAgent):
             f"[controller] Declined: {reason} Permitted now: {permitted}. "
             f"Do one of these, then continue."
         )
+
+
+# Per-phase prompts: StateFlow-style focused instruction per state. Procedural
+# only (what KIND of step this phase is), derived from the policy's own ordering
+# ("identify first", "check before acting"). No task-specific answers, and the
+# full policy still sits in the base system prompt, so this adds focus, not
+# information, keeping the A/B confound controlled.
+PHASE_PROMPTS = {
+    "IDENTIFY": "PHASE 1/4 - IDENTIFY. Before anything else, verify the customer's identity (get_customer_by_phone, get_customer_by_id, or get_customer_by_name; name lookup requires date of birth). Do not take account actions or transfer yet.",
+    "ASSESS": "PHASE 2/4 - ASSESS. The customer is identified. Gather the account/line state relevant to their issue (get_details_by_id, get_data_usage, get_bills_for_customer) before acting.",
+    "RESOLVE": "PHASE 3/4 - RESOLVE. You have what you need. Take the account action that resolves the user's issue per the policy. If the policy says it cannot be resolved, transfer to a human. Do not end the conversation without acting.",
+    "CONFIRM": "PHASE 4/4 - CONFIRM. The action is done. Verify it succeeded and confirm the outcome to the user.",
+}
+
+
+class FSMStateFlowAgent(FSMTelecomAgent):
+    """Condition B3: StateFlow-style per-phase prompting on top of the gate.
+
+    Each turn, the agent's current phase is derived from what it has executed,
+    and the focused prompt for that phase is injected. Same gate, same open
+    toolset as B1; the added lever is the per-state prompting that the surveyed
+    uplift papers rely on but our prior arms omitted.
+    """
+
+    def _phase(self, state) -> str:
+        done = self._executed_tools(state)
+        if not (done & CUSTOMER_LOOKUPS):
+            return "IDENTIFY"
+        if not (done & INVESTIGATE_READS) and not (done & WRITE_TOOLS):
+            return "ASSESS"
+        if not (done & WRITE_TOOLS):
+            return "RESOLVE"
+        return "CONFIRM"
+
+    def generate_next_message(self, message, state):
+        if isinstance(message, MultiToolMessage):
+            state.messages.extend(message.tool_messages)
+        else:
+            state.messages.append(message)
+
+        for attempt in range(self.MAX_GATE_RETRIES + 1):
+            phase_msg = SystemMessage(role="system", content=PHASE_PROMPTS[self._phase(state)])
+            messages = state.system_messages + [phase_msg] + state.messages
+            am = generate(model=self.llm, tools=self.tools, messages=messages, **self.llm_args)
+            if not am.is_tool_call():
+                state.messages.append(am)
+                return am, state
+            verdicts = [(tc, self._gate(tc.name, state)) for tc in am.tool_calls]
+            if all(ok for _, (ok, _) in verdicts):
+                state.messages.append(am)
+                return am, state
+            if attempt == self.MAX_GATE_RETRIES:
+                state.messages.append(am)
+                return am, state
+            state.messages.append(am)
+            for tc, (ok, reason) in verdicts:
+                state.messages.append(
+                    ToolMessage(
+                        id=tc.id or "call_0",
+                        role="tool",
+                        content=self._refusal_message(ok, reason, state),
+                        error=True,
+                        requestor="assistant",
+                    )
+                )
+        return am, state

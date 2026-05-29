@@ -23,12 +23,16 @@ if os.environ.get("TOGETHER_API_KEY") and not os.environ.get("OPENAI_API_KEY"):
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fsm_agent  # noqa: E402
-from fsm_agent import FSMTelecomAgent, FSMTelecomAgentLegible  # noqa: E402
+from fsm_agent import (  # noqa: E402
+    FSMTelecomAgent,
+    FSMTelecomAgentLegible,
+    FSMStateFlowAgent,
+)
 import robust  # noqa: E402
 
 from tau2.registry import registry  # noqa: E402
 from tau2.run import run_tasks  # noqa: E402
-from tau2.domains.telecom.environment import get_tasks_small  # noqa: E402
+from tau2.domains.telecom.environment import get_tasks_small, get_tasks_full  # noqa: E402
 
 # tolerate empty completions from thinking models (neutral across conditions)
 _stats = robust.install()
@@ -36,6 +40,13 @@ fsm_agent.generate = robust.robust_generate  # fsm_agent bound `generate` at imp
 
 registry.register_agent(FSMTelecomAgent, "fsm_telecom")
 registry.register_agent(FSMTelecomAgentLegible, "fsm_legible")
+registry.register_agent(FSMStateFlowAgent, "fsm_stateflow")
+
+
+def _assistant_actions(task):
+    ec = getattr(task, "evaluation_criteria", None)
+    acts = (getattr(ec, "actions", None) or []) if ec else []
+    return {a.name for a in acts if getattr(a, "requestor", None) == "assistant"}
 
 # account-side intents: the agent's own write tools are the resolution.
 # Last two are transfer-guard cases (correct action is to escalate), included
@@ -52,17 +63,25 @@ ACCOUNT_TASKS = [
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--agent", default="fsm_telecom", choices=["llm_agent", "fsm_telecom", "fsm_legible"])
+    p.add_argument("--agent", default="fsm_telecom", choices=["llm_agent", "fsm_telecom", "fsm_legible", "fsm_stateflow"])
     p.add_argument("--model", required=True)
     p.add_argument("--trials", type=int, default=4)
     p.add_argument("--max-steps", type=int, default=50)
     p.add_argument("--max-concurrency", type=int, default=4)
     p.add_argument("--save-to", required=True)
     p.add_argument("--task-substrings", nargs="*", default=ACCOUNT_TASKS)
+    p.add_argument("--full-account", type=int, default=0,
+                   help="instead of telecom_small, take the first N account-action tasks from telecom_full (deterministic)")
     args = p.parse_args()
 
-    all_tasks = get_tasks_small()
-    tasks = [t for t in all_tasks if any(s in t.id for s in args.task_substrings)]
+    if args.full_account > 0:
+        acct = sorted(
+            [t for t in get_tasks_full() if _assistant_actions(t)], key=lambda t: t.id
+        )
+        tasks = acct[: args.full_account]
+    else:
+        all_tasks = get_tasks_small()
+        tasks = [t for t in all_tasks if any(s in t.id for s in args.task_substrings)]
     if not tasks:
         raise SystemExit("no tasks matched the requested substrings")
     print(f">> {args.agent} on {len(tasks)} tasks x {args.trials} trials:")
