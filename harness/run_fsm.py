@@ -31,7 +31,7 @@ from fsm_agent import (  # noqa: E402
 import robust  # noqa: E402
 
 from tau2.registry import registry  # noqa: E402
-from tau2.run import run_tasks  # noqa: E402
+from tau2.run import run_tasks, get_tasks  # noqa: E402
 from tau2.domains.telecom.environment import get_tasks_small, get_tasks_full  # noqa: E402
 
 # tolerate empty completions from thinking models (neutral across conditions)
@@ -70,8 +70,11 @@ def main() -> None:
     p.add_argument("--max-concurrency", type=int, default=4)
     p.add_argument("--save-to", required=True)
     p.add_argument("--task-substrings", nargs="*", default=ACCOUNT_TASKS)
+    p.add_argument("--domain", default="telecom")
+    p.add_argument("--task-set", default=None, help="task set name (defaults to --domain)")
+    p.add_argument("--num-tasks", type=int, default=0, help="first N tasks of the task set (any domain)")
     p.add_argument("--full-account", type=int, default=0,
-                   help="instead of telecom_small, take the first N account-action tasks from telecom_full (deterministic)")
+                   help="telecom only: first N single-issue account-action tasks from telecom_full")
     args = p.parse_args()
 
     if args.full_account > 0:
@@ -82,17 +85,19 @@ def main() -> None:
             key=lambda t: t.id,
         )
         tasks = acct[: args.full_account]
+    elif args.num_tasks > 0:
+        tasks = get_tasks(args.task_set or args.domain)[: args.num_tasks]
     else:
         all_tasks = get_tasks_small()
         tasks = [t for t in all_tasks if any(s in t.id for s in args.task_substrings)]
     if not tasks:
-        raise SystemExit("no tasks matched the requested substrings")
+        raise SystemExit("no tasks matched")
     print(f">> {args.agent} on {len(tasks)} tasks x {args.trials} trials:")
     for t in tasks:
         print(f"   {t.id}")
 
     results = run_tasks(
-        domain="telecom",
+        domain=args.domain,
         tasks=tasks,
         agent=args.agent,
         user="user_simulator",
