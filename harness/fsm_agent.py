@@ -29,7 +29,11 @@ from tau2.data_model.message import (
 )
 from tau2.utils.llm_utils import generate
 
-CUSTOMER_LOOKUPS = {"get_customer_by_phone", "get_customer_by_id", "get_customer_by_name"}
+CUSTOMER_LOOKUPS = {
+    "get_customer_by_phone",
+    "get_customer_by_id",
+    "get_customer_by_name",
+}
 INVESTIGATE_READS = {"get_details_by_id", "get_data_usage", "get_bills_for_customer"}
 WRITE_TOOLS = {
     "suspend_line",
@@ -42,6 +46,11 @@ WRITE_TOOLS = {
 TRANSFER = "transfer_to_human_agents"
 
 GATE_PREFIX = "[procedure] Refused: "
+
+# Instrumentation: how often the gate actually refuses. The refusals are internal
+# (re-prompted within the turn) so they never reach the saved transcript; this
+# counter is the only way to see the gate's firing rate.
+GATE_STATS = {"refusal_turns": 0, "refused_calls": 0}
 
 MACHINERY_MANUAL = """
 <procedure_controller>
@@ -87,7 +96,10 @@ class FSMTelecomAgent(LLMAgent):
             )
         if tool_name == TRANSFER:
             if not identified:
-                return False, "identify the customer before transferring to a human agent."
+                return (
+                    False,
+                    "identify the customer before transferring to a human agent.",
+                )
             if not investigated:
                 return False, (
                     "investigate the issue first (get_details_by_id, get_data_usage, "
@@ -130,8 +142,13 @@ class FSMTelecomAgent(LLMAgent):
                 state.messages.append(am)
                 return am, state
 
+            GATE_STATS["refusal_turns"] += 1
+            GATE_STATS["refused_calls"] += sum(1 for _, (ok, _) in verdicts if not ok)
+
             if attempt == self.MAX_GATE_RETRIES:
-                state.messages.append(am)  # fail open; orchestrator executes + returns real results
+                state.messages.append(
+                    am
+                )  # fail open; orchestrator executes + returns real results
                 return am, state
 
             state.messages.append(am)
@@ -226,8 +243,12 @@ class FSMStateFlowAgent(FSMTelecomAgent):
             sys_content = "\n\n".join(
                 [m.content for m in state.system_messages] + [phase_text]
             )
-            messages = [SystemMessage(role="system", content=sys_content)] + state.messages
-            am = generate(model=self.llm, tools=self.tools, messages=messages, **self.llm_args)
+            messages = [
+                SystemMessage(role="system", content=sys_content)
+            ] + state.messages
+            am = generate(
+                model=self.llm, tools=self.tools, messages=messages, **self.llm_args
+            )
             if not am.is_tool_call():
                 state.messages.append(am)
                 return am, state
@@ -256,7 +277,12 @@ class FSMStateFlowAgent(FSMTelecomAgent):
 # Retail domain
 # ---------------------------------------------------------------------------
 RETAIL_AUTH = {"find_user_id_by_name_zip", "find_user_id_by_email", "get_user_details"}
-RETAIL_INSPECT = {"get_order_details", "get_product_details", "get_user_details", "list_all_product_types"}
+RETAIL_INSPECT = {
+    "get_order_details",
+    "get_product_details",
+    "get_user_details",
+    "list_all_product_types",
+}
 RETAIL_WRITES = {
     "cancel_pending_order",
     "modify_pending_order_address",
@@ -280,14 +306,23 @@ def _retail_gate(tool_name, done):
     authed = bool(done & RETAIL_AUTH)
     inspected_order = "get_order_details" in done
     if tool_name in RETAIL_WRITES and not authed:
-        return False, "locate and verify the user first (find_user_id_by_email / find_user_id_by_name_zip / get_user_details) before any order or account change."
+        return (
+            False,
+            "locate and verify the user first (find_user_id_by_email / find_user_id_by_name_zip / get_user_details) before any order or account change.",
+        )
     if tool_name in RETAIL_ORDER_WRITES and not inspected_order:
-        return False, "check the order with get_order_details and confirm its status before acting (cancel/modify require 'pending'; return/exchange require 'delivered')."
+        return (
+            False,
+            "check the order with get_order_details and confirm its status before acting (cancel/modify require 'pending'; return/exchange require 'delivered').",
+        )
     if tool_name == "transfer_to_human_agents":
         if not authed:
             return False, "locate the user first before transferring."
         if not (done & RETAIL_INSPECT):
-            return False, "inspect the relevant order/account before transferring; try to resolve first."
+            return (
+                False,
+                "inspect the relevant order/account before transferring; try to resolve first.",
+            )
         return True, None
     return True, None
 

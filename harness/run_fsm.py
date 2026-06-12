@@ -52,6 +52,7 @@ def _assistant_actions(task):
     acts = (getattr(ec, "actions", None) or []) if ec else []
     return {a.name for a in acts if getattr(a, "requestor", None) == "assistant"}
 
+
 # account-side intents: the agent's own write tools are the resolution.
 # Last two are transfer-guard cases (correct action is to escalate), included
 # to check the gate does not wrongly force an action when transfer is right.
@@ -67,19 +68,66 @@ ACCOUNT_TASKS = [
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--agent", default="fsm_telecom", choices=["llm_agent", "fsm_telecom", "fsm_legible", "fsm_stateflow", "retail_gate", "retail_stateflow"])
+    p.add_argument(
+        "--agent",
+        default="fsm_telecom",
+        choices=[
+            "llm_agent",
+            "fsm_telecom",
+            "fsm_legible",
+            "fsm_stateflow",
+            "retail_gate",
+            "retail_stateflow",
+        ],
+    )
     p.add_argument("--model", required=True)
+    p.add_argument(
+        "--user-llm",
+        default=None,
+        help="user-simulator model (defaults to --model); pin off-box to remove the sim as a confound",
+    )
     p.add_argument("--trials", type=int, default=4)
     p.add_argument("--max-steps", type=int, default=50)
     p.add_argument("--max-concurrency", type=int, default=4)
     p.add_argument("--save-to", required=True)
     p.add_argument("--task-substrings", nargs="*", default=ACCOUNT_TASKS)
     p.add_argument("--domain", default="telecom")
-    p.add_argument("--task-set", default=None, help="task set name (defaults to --domain)")
-    p.add_argument("--num-tasks", type=int, default=0, help="first N tasks of the task set (any domain)")
-    p.add_argument("--full-account", type=int, default=0,
-                   help="telecom only: first N single-issue account-action tasks from telecom_full")
+    p.add_argument(
+        "--task-set", default=None, help="task set name (defaults to --domain)"
+    )
+    p.add_argument(
+        "--num-tasks",
+        type=int,
+        default=0,
+        help="first N tasks of the task set (any domain)",
+    )
+    p.add_argument(
+        "--full-account",
+        type=int,
+        default=0,
+        help="telecom only: first N single-issue account-action tasks from telecom_full",
+    )
+    p.add_argument(
+        "--temperature",
+        type=float,
+        default=0.7,
+        help="sampling temperature for agent and user-sim; >0 so per-trial seeds give independent trials",
+    )
+    p.add_argument(
+        "--seed",
+        type=int,
+        default=300,
+        help="base seed; tau2 derives per-trial seeds from it (reproducible across runs)",
+    )
     args = p.parse_args()
+
+    # mlx_lm.server ignores the per-request seed (collapses pass^k); drive MLX
+    # in-process so tau2's per-trial seed yields independent, reproducible trials.
+    if "mlx-community" in args.model or args.model.startswith("mlx/"):
+        import mlx_backend  # noqa: E402
+
+        mlx_backend.install()
+        print(f">> MLX in-process backend installed for {args.model}")
 
     if args.full_account > 0:
         # single-issue account tasks only ('|' marks compound multi-issue tasks
@@ -106,19 +154,23 @@ def main() -> None:
         agent=args.agent,
         user="user_simulator",
         llm_agent=args.model,
-        llm_args_agent={},
-        llm_user=args.model,
-        llm_args_user={},
+        llm_args_agent={"temperature": args.temperature},
+        llm_user=args.user_llm or args.model,
+        llm_args_user={"temperature": args.temperature},
         num_trials=args.trials,
         max_steps=args.max_steps,
         max_concurrency=args.max_concurrency,
         save_to=args.save_to,
-        seed=300,
+        seed=args.seed,
     )
     print(f">> saved: {args.save_to}  ({len(results.simulations)} sims)")
     print(
         f">> empty-completion handling: {_stats['calls']} generate calls, "
         f"{_stats['retried']} retries, {_stats['injected']} injected continuations"
+    )
+    print(
+        f">> gate firing: {fsm_agent.GATE_STATS['refusal_turns']} refusal turns, "
+        f"{fsm_agent.GATE_STATS['refused_calls']} refused calls"
     )
 
 
