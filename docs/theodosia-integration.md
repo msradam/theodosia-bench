@@ -49,15 +49,35 @@ procedure via its Burr graph and delegates to tau2's real tools.
 Burr note: only one default (unconditioned) transition is allowed per source
 action; gated edges carry a `Condition.expr` and are listed before the default.
 
-## Remaining build
+## The FSM (built and gate-validated)
 
-1. Expand the FSM to all 15 retail tools with the full policy transitions (every
-   write gated behind identify; order writes also behind get_order_details;
-   transfer behind identify and inspect), mirroring the rules in
-   `harness/fsm_agent.py::_retail_gate`.
-2. Build the driver: an agent/Theodosia `step` loop plus the tau2 user simulator,
-   collecting the trajectory and final env state, scored with tau2's evaluator.
-   This replaces tau2's `run_tasks` orchestrator for the Theodosia arm.
+`fsm/retail.py` is the full 15-tool retail procedure as a Burr FSM. It is a
+faithful, non-overfit reading of the policy: it enforces only the ordering rules
+the policy states (authenticate before any user/order read or write; inspect with
+get_order_details before an order write; transfer only after authenticate and
+inspect) and deliberately enforces no content rules (user confirmation, status
+values, reason/payment validity) so the A/B against the prose policy is fair. The
+graph is dense (each action reachable whenever its precondition holds), imposing
+only the gates and no other ordering.
+
+`harness/retail_fsm_smoke.py` validates the gate structure against the real server
+via each step's `valid_next_actions`, and passes: at start only the always-on
+actions are reachable; after authenticating, the user/order reads and
+modify_user_address open; after inspecting, the six order writes and transfer
+open. This confirms the design is neither over- nor under-enforcing before the
+driver is built.
+
+## Remaining build (driver)
+
+1. Input routing. Each action must forward the agent's `step` inputs to its tau2
+   tool. The smoke-test flag-setters (find_user_id_by_email, get_order_details)
+   carry explicit params; the other 13 need the same. Two tools
+   (modify_user_address, modify_pending_order_address) have a `state` parameter
+   that collides with Burr's State arg and need a rename-and-remap.
+2. The driver: an agent / Theodosia `step` loop plus the tau2 user simulator,
+   collecting the trajectory and final env state, scored with tau2's
+   `evaluate_simulation`. This replaces tau2's `run_tasks` orchestrator for the
+   Theodosia arm; the prose-baseline arm keeps using `run_tasks`.
 3. Re-run the conformance and recovery benchmark on the real server and confirm
    the inlined-gate numbers reproduce. Then the whitepaper can claim Theodosia,
    not a reimplementation.
