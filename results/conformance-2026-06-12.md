@@ -76,10 +76,15 @@ literature's revise/substitute enforcers, raising the worry that refusals trap t
 agent. They do not: across the conformance cells, MAX_STEPS terminations are equal
 or lower under the gate than the prose baseline (7B cooperative 57% -> 41%,
 adversarial 14% -> 10%; 70B cooperative 12% -> 10%), so the gate steers the agent
-off doomed premature actions rather than stalling it. The gate retry loop is
-instrumented to report the recovery rate directly (a refused turn that reissues a
-legal action, vs one that exhausts retries and fails open); that measurement runs
-on a fully local model and is reported separately.
+off doomed premature actions rather than stalling it.
+
+Measured directly (gate retry loop instrumented), the recovery rate is 100%: on a
+fully local Qwen2.5-7B-4bit under adversarial pressure, all 21 gated turns (110
+refused calls) ended with the agent reissuing a legal action; zero failed open
+(exhausted the retry budget). Even this weak model, which floors on retail task
+success, acts on every structured refusal. So the hard-refuse design conforms the
+agent procedurally without trapping it; recovery is procedural, not task success
+(the weak model still fails the task on content, which the gate does not address).
 
 ## Caveats
 
