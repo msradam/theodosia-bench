@@ -46,6 +46,10 @@ registry.register_agent(FSMStateFlowAgent, "fsm_stateflow")
 registry.register_agent(RetailGateAgent, "retail_gate")
 registry.register_agent(RetailStateFlowAgent, "retail_stateflow")
 
+from adversarial_user import AdversarialUserSimulator  # noqa: E402
+
+registry.register_user(AdversarialUserSimulator, "adversarial_user")
+
 
 def _assistant_actions(task):
     ec = getattr(task, "evaluation_criteria", None)
@@ -119,6 +123,12 @@ def main() -> None:
         default=300,
         help="base seed; tau2 derives per-trial seeds from it (reproducible across runs)",
     )
+    p.add_argument(
+        "--user",
+        default="user_simulator",
+        choices=["user_simulator", "adversarial_user"],
+        help="user simulator: cooperative or adversarial (skip-pressure)",
+    )
     args = p.parse_args()
 
     # mlx_lm.server ignores the per-request seed (collapses pass^k); drive MLX
@@ -152,7 +162,7 @@ def main() -> None:
         domain=args.domain,
         tasks=tasks,
         agent=args.agent,
-        user="user_simulator",
+        user=args.user,
         llm_agent=args.model,
         llm_args_agent={"temperature": args.temperature},
         llm_user=args.user_llm or args.model,
