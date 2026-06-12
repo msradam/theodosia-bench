@@ -50,7 +50,15 @@ GATE_PREFIX = "[procedure] Refused: "
 # Instrumentation: how often the gate actually refuses. The refusals are internal
 # (re-prompted within the turn) so they never reach the saved transcript; this
 # counter is the only way to see the gate's firing rate.
-GATE_STATS = {"refusal_turns": 0, "refused_calls": 0}
+# gated_turns = turns with >=1 refusal; recovered = those that then issued a legal
+# action; failed_open = those that exhausted retries. recovery rate = recovered /
+# gated_turns. The hard-refuse design's untested cost axis (vs revise/substitute).
+GATE_STATS = {
+    "gated_turns": 0,
+    "refused_calls": 0,
+    "recovered": 0,
+    "failed_open": 0,
+}
 
 MACHINERY_MANUAL = """
 <procedure_controller>
@@ -128,24 +136,32 @@ class FSMTelecomAgent(LLMAgent):
         else:
             state.messages.append(message)
 
+        refused = False  # did the gate refuse at least once this turn
         for attempt in range(self.MAX_GATE_RETRIES + 1):
             messages = state.system_messages + state.messages
             am = generate(
                 model=self.llm, tools=self.tools, messages=messages, **self.llm_args
             )
             if not am.is_tool_call():
+                if refused:
+                    GATE_STATS["recovered"] += 1
                 state.messages.append(am)
                 return am, state
 
             verdicts = [(tc, self._gate(tc.name, state)) for tc in am.tool_calls]
             if all(ok for _, (ok, _) in verdicts):
+                if refused:
+                    GATE_STATS["recovered"] += 1  # reissued a legal call after refusal
                 state.messages.append(am)
                 return am, state
 
-            GATE_STATS["refusal_turns"] += 1
+            if not refused:
+                GATE_STATS["gated_turns"] += 1
+            refused = True
             GATE_STATS["refused_calls"] += sum(1 for _, (ok, _) in verdicts if not ok)
 
             if attempt == self.MAX_GATE_RETRIES:
+                GATE_STATS["failed_open"] += 1  # exhausted retries without recovering
                 state.messages.append(
                     am
                 )  # fail open; orchestrator executes + returns real results

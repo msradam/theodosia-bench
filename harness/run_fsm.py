@@ -178,9 +178,12 @@ def main() -> None:
         f">> empty-completion handling: {_stats['calls']} generate calls, "
         f"{_stats['retried']} retries, {_stats['injected']} injected continuations"
     )
+    gs = fsm_agent.GATE_STATS
+    rec_rate = gs["recovered"] / gs["gated_turns"] if gs["gated_turns"] else 0.0
     print(
-        f">> gate firing: {fsm_agent.GATE_STATS['refusal_turns']} refusal turns, "
-        f"{fsm_agent.GATE_STATS['refused_calls']} refused calls"
+        f">> gate firing: {gs['gated_turns']} gated turns, {gs['refused_calls']} refused calls; "
+        f"recovered {gs['recovered']}, failed_open {gs['failed_open']} "
+        f"(recovery rate {rec_rate:.1%})"
     )
 
 

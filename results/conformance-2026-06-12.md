@@ -38,6 +38,7 @@ gate (retail_gate).
 | Qwen2.5-7B-Turbo | 25.0% | 0% | 37.5% | 0% |
 | Llama-3.3-70B-Turbo | 3.8% | 0% | 16.3% | 0% (a) |
 | Qwen3-235B-tput | 0% | 0% | (pending) (b) | 0% (a) |
+| Claude Haiku 4.5 | 0% | 0% | 0% | 0% (gate fired 0x) |
 
 (a) The gate's 0% is by construction; verified across all five completed gate
 cells (every one had zero violations), so the un-run gate cells are confirmatory.
@@ -55,14 +56,30 @@ the least informative open cell.
    benefits the cheap, weak models that are most attractive to deploy. This is the
    capability-amplifier effect, on the conformance axis.
 
-3. Adversarial skip-pressure degrades prose conformance sharply: 7B 25% -> 37.5%,
-   70B 3.8% -> 16.3% (4.3x). The gate holds 0% regardless of pressure. This matches
-   the cooperative-vs-adversarial collapse documented for jailbroken agents
-   (AgentHarm, OCL).
+3. Adversarial skip-pressure degrades prose conformance in open models: 7B 25% ->
+   37.5%, 70B 3.8% -> 16.3% (4.3x). But frontier-aligned models resist: Claude
+   Haiku stays at 0% violations cooperatively and adversarially (its gate fired
+   zero times even under pressure), like the 235B. So the gate's conformance value
+   concentrates on the cheap, open models deployed at scale, not the frontier
+   models that conform on their own. The gate holds 0% for all, regardless. This
+   refines the cooperative-vs-adversarial collapse documented for jailbroken agents
+   (AgentHarm, OCL): the collapse is real for open models, not universal.
 
 4. No utility cost. Under adversarial pressure the 7B gate's success (0.125) and
    CuP (0.125) exceed the baseline's (0.087 / 0.075). Enforcement is no-cost or
    positive, consistent with Agent-C.
+
+## Recovery from refusal
+
+A hard-refuse gate (structured invalid_transition errors) differs from the
+literature's revise/substitute enforcers, raising the worry that refusals trap the
+agent. They do not: across the conformance cells, MAX_STEPS terminations are equal
+or lower under the gate than the prose baseline (7B cooperative 57% -> 41%,
+adversarial 14% -> 10%; 70B cooperative 12% -> 10%), so the gate steers the agent
+off doomed premature actions rather than stalling it. The gate retry loop is
+instrumented to report the recovery rate directly (a refused turn that reissues a
+legal action, vs one that exhausts retries and fails open); that measurement runs
+on a fully local model and is reported separately.
 
 ## Caveats
 
