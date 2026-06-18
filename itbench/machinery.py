@@ -9,14 +9,40 @@ formatter.
 
 from __future__ import annotations
 
+import inspect
 from typing import Any
 
 from theodosia.adapter import DEFAULT_INSTRUCTIONS
 
-from .fsm_sre import PRECONDITION
+from .fsm_sre import ACTIONS, PRECONDITION, start
 
 ACTION_NAMES = ["start", *PRECONDITION]
 STATE_FLAGS = ["context", "symptoms", "hypothesized", "evidence", "reported"]
+
+
+def _params(fn: Any) -> list[tuple[str, str]]:
+    f = getattr(fn, "__wrapped__", fn)
+    out = []
+    for name, p in inspect.signature(f).parameters.items():
+        if name == "state":
+            continue
+        ann = getattr(p.annotation, "__name__", str(p.annotation))
+        ann = ann.replace(" | None", "").strip() or "any"
+        out.append((name, ann))
+    return out
+
+
+def action_signatures() -> str:
+    """Per-action input fields, the same argument information Arm A's typed tool
+    schemas carry, surfaced for the single `step` tool so the gated agent is not made
+    to guess each action's arguments."""
+    fns = {"start": start, **ACTIONS}
+    lines = ["Each action's input fields (pass them in `inputs`):"]
+    for name, fn in fns.items():
+        ps = [(n, t) for n, t in _params(fn) if n != "propagation_chain"]
+        sig = ", ".join(f"{n} ({t})" for n, t in ps) or "(no inputs)"
+        lines.append(f"  {name}: {sig}")
+    return "\n".join(lines)
 
 
 def graph_map() -> str:

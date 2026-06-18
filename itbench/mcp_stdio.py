@@ -25,7 +25,7 @@ from fastmcp import Client, FastMCP
 from theodosia import mount
 
 from .fsm_sre import build_sre_app
-from .machinery import format_step_result
+from .machinery import action_signatures, format_step_result
 from .sre_mcp import make_sre_server
 
 _holder: dict = {"arm": None, "diagnosis": None, "refusals": [], "steps": []}
@@ -51,11 +51,15 @@ def build_arm_b() -> FastMCP:
     server = FastMCP("sre", instructions=getattr(fsm_server, "instructions", "") or "")
     state: dict = {"client": None}
 
-    @server.tool
+    step_desc = (
+        "Take one transition of the investigation state machine. `action` is the action "
+        "name; `inputs` is its arguments object. Unreachable actions return an "
+        "invalid_transition error listing the actions valid now.\n\n"
+        + action_signatures()
+    )
+
+    @server.tool(description=step_desc)
     async def step(action: str, inputs: dict | None = None) -> str:
-        """Take one transition of the investigation state machine. `action` is the action
-        name; `inputs` is its arguments object. Unreachable actions return an
-        invalid_transition error listing the actions valid now."""
         if state["client"] is None:
             client = Client(fsm_server)
             await client.__aenter__()
