@@ -1,0 +1,98 @@
+"""Machinery-visibility helpers shared by both backends.
+
+Kept free of any Claude-SDK or MLX import so it loads on a host that has only one
+backend's dependencies (the Mac Mini MLX host has no claude-agent-sdk). Defines the
+task-agnostic state-machine surfacing used by Arm B: the action-name enum, Theodosia's
+own primer (C1), the compact graph map and live-state view (C2), and the step-result
+formatter.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from theodosia.adapter import DEFAULT_INSTRUCTIONS
+
+from .fsm_sre import PRECONDITION
+
+ACTION_NAMES = ["start", *PRECONDITION]
+STATE_FLAGS = ["context", "symptoms", "hypothesized", "evidence", "reported"]
+
+
+def graph_map() -> str:
+    """A compact, machine-structural view derived from the FSM's gates."""
+    by_gate: dict[str, list[str]] = {}
+    for action_name, precond in PRECONDITION.items():
+        by_gate.setdefault(precond, []).append(action_name)
+    lines = [
+        "This is a state machine. Each step may unlock new actions. Actions become reachable when:"
+    ]
+    for precond, actions in by_gate.items():
+        when = "always" if precond == "True" else f"once `{precond}` holds"
+        lines.append(f"  - {', '.join(actions)}: {when}")
+    lines.append("  - start: the entry action, run it first")
+    return "\n".join(lines)
+
+
+def machinery_block(condition: str) -> str:
+    base = (
+        "You carry out the investigation by taking one step at a time through a single "
+        "`step` tool. Call `step(action, inputs)` where `action` is one of the listed "
+        "action names and `inputs` is that action's arguments object."
+    )
+    if condition == "C0":
+        return base
+    if condition == "C1":
+        return base + "\n\n" + DEFAULT_INSTRUCTIONS
+    if condition == "C2":
+        return (
+            base
+            + "\n\n"
+            + DEFAULT_INSTRUCTIONS
+            + "\n\n"
+            + graph_map()
+            + "\n\nAfter each step you are shown the machine's current state flags and the "
+            "actions reachable next, so you always know where you are in the machine."
+        )
+    raise ValueError(f"unknown machinery condition: {condition!r}")
+
+
+def _state_line(data: Any) -> str:
+    state = getattr(data, "state", None)
+    if not isinstance(state, dict):
+        return ""
+    flags = " ".join(f"{k}={state.get(k)}" for k in STATE_FLAGS)
+    return f"\nMachine state: {flags}"
+
+
+def _observation_from(data: Any) -> str:
+    state = getattr(data, "state", None)
+    if isinstance(state, dict) and state.get("observation"):
+        return str(state["observation"])
+    result = getattr(data, "result", None)
+    if isinstance(result, str) and result:
+        return result
+    return "(ok)"
+
+
+def format_step_result(data: Any, show_state: bool) -> str:
+    valid = getattr(data, "valid_next_actions", None) or []
+    if getattr(data, "error", None):
+        # Surface Theodosia's own structured refusal verbatim; do not editorialize
+        # (that would teach the machine semantics the C0/C1/C2 surfacing controls).
+        msg = (
+            getattr(data, "message", None)
+            or getattr(data, "error_message", None)
+            or data.error
+        )
+        out = f"{data.error}: {msg}\nvalid_next_actions: {valid}"
+    else:
+        out = _observation_from(data)
+        if valid:
+            out += f"\n\nReachable next actions: {valid}"
+        hint = getattr(data, "next_hint", None) or ""
+        if hint:
+            out += f"\nHint: {hint}"
+    if show_state:
+        out += _state_line(data)
+    return out

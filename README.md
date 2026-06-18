@@ -1,85 +1,114 @@
-# theodosia-tau2
+# theodosia-bench
 
-An empirical study of procedure enforcement for LLM agents, run on
-[tau2-bench](https://github.com/sierra-research/tau2-bench).
+Empirical benchmarks testing whether enforcing an agent's **procedure** with a state
+machine makes it more reliable, without restricting its tools.
 
-## Question
+The agent still chooses freely within what the procedure allows. The procedure is
+encoded as a [Burr](https://burr.dagworks.io/) finite-state machine and mounted as an
+MCP server by [Theodosia](https://github.com/msradam/theodosia): each transition gates
+which action is reachable next. One manipulated variable, the gate. Same model, same
+tools, same prompt.
 
-Agents are unreliable at following multi-step policies. The common response
-is to restrict the agent's **tools**. This study tests a different axis:
-restrict the agent's **procedure** (which actions are reachable from the
-current state, phase ordering, termination) while leaving the tool surface
-open.
+## Headline result
 
-The instrument is [Theodosia](https://github.com/msradam/theodosia), which
-mounts a [Burr](https://burr.dagworks.io/) finite-state machine as an MCP
-server. Each FSM transition gates which action the agent may take next; the
-agent still chooses freely within what the procedure allows.
+ITBench SRE incident diagnosis, `claude-haiku-4-5`, 5 scenarios x 3 trials per arm.
+`pass^k` is the fraction of scenarios solved on all three trials (consistency).
 
-## Hypothesis
+| | root-cause pass@1 | pass^k | propagation F1 | invalid transitions |
+|---|---|---|---|---|
+| A: raw prompted agent | 0.80 | 0.60 | 0.13 | n/a |
+| **B: same agent, procedure gated** | **0.93** | **0.80** | **0.31** | **0** |
 
-Procedure enforcement improves consistency more than it improves peak
-capability. Concretely:
+The gated agent wins on every metric, with a 100% completion rate and zero out-of-order
+calls. Full numbers and caveats in [RESULTS.md](RESULTS.md); the narrative writeup with
+examples is in [docs/writeup.md](docs/writeup.md).
 
-> Encoding a domain policy as an enforced FSM raises pass^k (success across
-> k independent trials of the same task) more than it raises pass@1.
+## What is here
 
-A raw-tool agent can follow the policy *sometimes* (acceptable pass@1) but
-does so inconsistently, so pass^k decays as k grows. Enforcing the procedure
-flattens that decay.
+Two benchmark suites, same question, different domains:
 
-## Design
+- **ITBench SRE** (`itbench/`): root-cause diagnosis on injected-fault incidents
+  (OpenTelemetry Demo on Kubernetes), scored by a deterministic re-implementation of
+  ITBench's metrics. No LLM judge. This is the active suite.
+- **tau2 procedures** (`harness/`, `fsm/`): the retail and telecom customer-service
+  policies from [tau2-bench](https://github.com/sierra-research/tau2-bench) as enforced
+  FSMs. The retail study found a real pass^1 uplift from enforcement
+  (`results/stage2_retail_uplift.md`).
 
-One manipulated variable: whether the procedure is enforced by a state
-machine or only described in the prompt.
+## Install (ITBench suite)
 
-| | Tools | Policy text in prompt | Procedure enforcement |
-|---|---|---|---|
-| **A (baseline)** | open (tau2 native) | yes | none |
-| **B (treatment)** | open (tau2 native) | yes, identical to A | FSM via Theodosia |
+```bash
+uv venv --python 3.12 .venv-itbench
+source .venv-itbench/bin/activate
+uv pip install theodosia claude-agent-sdk anthropic "pandas>=2" numpy scipy \
+  drain3 "mcp>=1.0" opentelemetry-proto pyyaml burr fastmcp huggingface_hub
+```
 
-Held constant across A and B: model, tool set, tool execution (tau2's
-environment runs the tools), policy text, user simulator, task set, seeds.
+Then fetch the ITBench tools and snapshots (pinned commits and the exact download
+commands are in [docs/itbench-repro.md](docs/itbench-repro.md)).
 
-### Confounds controlled
+## Quickstart
 
-1. **Policy restatement.** B must not re-explain the procedure in its prompt.
-   Both arms get the identical policy document. B's only addition is
-   enforcement, so any gain is attributable to structure, not repetition.
-2. **Tool-surface restriction.** Theodosia's STEP mode exposes one `step`
-   tool over an open action namespace. This is an open capability surface
-   with a gated procedure, not a narrowed tool set. The narrow-surface arm
-   (prior internal observation: a narrow surface matches raw tools but does
-   not beat them) is out of scope here and noted as future ablation.
+```bash
+source .venv-itbench/bin/activate
+python -m itbench.run_pilot --scenarios 2,5,12,17,21 --trials 3 \
+  --backend claude --machinery faithful
+# -> results/pilot.json
+```
 
-## Metric
+The same runner drives other backends:
 
-Primary: **pass^k** per domain, reported across k trials, with the pass@1 vs
-pass^k gap as the headline figure. Secondary: pass@1 per domain. Success
-determined by tau2's own evaluation (see scoping notes).
+```bash
+# local model on Apple Silicon (in-process mlx_lm, per-trial seeded)
+python -m itbench.run_pilot --backend mlx --model mlx-community/Qwen2.5-7B-Instruct-4bit
 
-## Status
+# Gemini via the Gemini CLI on account quota (no API key)
+python -m itbench.run_pilot --backend gemini --model gemini-2.5-flash
+```
 
-Smoke harness built. tau2-bench is pinned as a submodule at v0.2.0
-(tau-squared); a Python 3.13 venv has it installed editable. `scripts/`
-and `harness/` run the stock baseline on `telecom_small` and classify the
-failures (pass^k decay, termination reasons, procedure-shaped vs
-content-shaped). See `docs/smoke-plan.md`. The baseline run needs API keys
-and costs a few dollars; everything up to the API call is verified. Next:
-run Stage 0/1 to decide whether the failures are FSM-addressable before
-building any FSM.
+Each run records the full decision trace: every step, every refusal with the valid
+action set, every recorded hypothesis, the diagnosis, the deterministic score, and token
+usage.
+
+## Findings so far
+
+- **Procedure enforcement raises consistency and chain quality** more than peak accuracy,
+  on a mid-tier model, with the gate surfaced through Theodosia's real server prompt.
+- **The benefit tracks model capability.** A 7B drives the machine but never concludes;
+  a mid model gains the most; a model that already self-structures gains less. The gate
+  enforces ordering, not the judgment to stop.
+- **Surface the phases in the MCP server prompt, not a paraphrase.** The hand-written
+  version left the gain on the table; the server's own `instructions` (which state when
+  the terminal action becomes reachable) unlocked it.
+- **The audit trail holds at every tier.** A gated run is a typed, machine-checkable
+  transition log, and a skipped required step is impossible by construction. This is true
+  even where the accuracy gain is zero, so it does not depend on the model being good.
 
 ## Layout
 
 ```
-docs/        study plan, scoping notes, design decisions
-harness/     tau2 agent adapter routing tool selection through Theodosia
-fsm/         per-domain policy-as-FSM Burr graphs
-results/     run outputs, figures
+itbench/    ITBench SRE harness: FSM, both arms, deterministic scorer, runner
+fsm/        per-domain policy-as-FSM Burr graphs (tau2)
+harness/    tau2 agent adapter routing tool selection through Theodosia
+results/    run outputs (pilot.json is the canonical ITBench A/B)
+docs/       writeup, repro steps, scoping and design notes
+RESULTS.md  ITBench A/B numbers and limitations
+ITBENCH_FSM.md / ITBENCH_INTROSPECTION.md / SETUP.md
 ```
+
+## Honest scope
+
+Preliminary. Five scenarios, three trials: the gaps are directional, not
+significance-tested. Diagnosis only, offline snapshots, deterministic scorer (not
+ITBench's hosted judge). See [RESULTS.md](RESULTS.md) for the full limitations.
 
 ## Related
 
 - Theodosia: https://github.com/msradam/theodosia
-- tau2-bench (Sierra Research)
-- Burr (DAGWorks)
+- ITBench (IBM Research): https://github.com/itbench-hub/ITBench
+- tau2-bench (Sierra Research): https://github.com/sierra-research/tau2-bench
+- Burr (DAGWorks): https://burr.dagworks.io/
+
+## License
+
+No license is set yet. Add one before publishing.

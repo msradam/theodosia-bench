@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv-itbench/
 venv/
 *.egg-info/
 .pytest_cache/
@@ -24,3 +25,9 @@ results/runs/
 
 # Scratch
 scratch/
+
+# ITBench harness: large external clones and snapshot data (fetched, not committed).
+# Pinned commits and fetch commands are in docs/itbench-repro.md.
+.itbench-data/
+vendor/ITBench/
+vendor/ITBench-Agent/

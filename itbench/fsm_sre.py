@@ -1,0 +1,217 @@
+"""ITBench's shipped offline SRE procedure as a Burr FSM, mounted via Theodosia.
+
+This is a faithful graph of ITBench's own offline prompt
+(`vendor/ITBench-Agent/zero/zero-config/prompts/sre_react_shell_investigation.md`),
+whose six-phase ReAct procedure is:
+
+    1 Context Discovery   -> examine topology / service dependencies
+    2 Symptom Analysis    -> read firing alerts
+    3 Hypothesis Generation -> form initial hypotheses from topology + alerts
+    4 Evidence Collection LOOP -> gather metric/trace/event/spec evidence to
+                                  VALIDATE OR REFUTE each hypothesis; revise and repeat
+    5 Causal Chain        -> build the propagation chain
+    6 Conclusion          -> output the diagnosis
+
+The graph is cyclic, not linear. Phase 3 (`record_hypothesis`) is reachable once both
+Phase 1 (topology examined) and Phase 2 (alerts read) are done. Phase 4 evidence tools
+are reachable once a hypothesis exists. Crucially, `record_hypothesis` stays reachable
+throughout Phase 4, so the agent can refute its current hypothesis and form a new one,
+which is the loop the shipped prompt mandates ("Validate or refute each hypothesis",
+"Do not jump to conclusions"). REPORT is reachable only after evidence has been
+gathered.
+
+The observability tools live in the action bodies and reach the snapshot through
+`call_upstream`; the model sees only Theodosia's `step` interface. Gates are conditions
+on real observed state (which tools have executed), not on model belief.
+"""
+
+from __future__ import annotations
+
+from burr.core import ApplicationBuilder, Condition, State, action
+
+from theodosia import call_upstream
+
+OBSERVE = "sre"  # upstream server name bound to ScenarioTools
+
+
+def _trunc(value: object, limit: int = 4000) -> str:
+    text = str(value)
+    return text if len(text) <= limit else text[:limit] + "...[truncated]"
+
+
+# Phase 2 - Symptom Analysis: read firing alerts
+@action(reads=[], writes=["observation", "symptoms"])
+async def alert_summary(state: State) -> State:
+    r = await call_upstream(OBSERVE, "alert_summary", {})
+    return state.update(observation=_trunc(r), symptoms=True)
+
+
+@action(reads=[], writes=["observation", "symptoms"])
+async def alert_analysis(state: State, group_by: str = "", limit: int = 50) -> State:
+    args: dict[str, object] = {"limit": limit}
+    if group_by:
+        args["group_by"] = group_by
+    r = await call_upstream(OBSERVE, "alert_analysis", args)
+    return state.update(observation=_trunc(r), symptoms=True)
+
+
+# Phase 1 - Context Discovery: examine topology / service dependencies
+@action(reads=[], writes=["observation"])
+async def build_topology(state: State) -> State:
+    r = await call_upstream(OBSERVE, "build_topology", {})
+    return state.update(observation=_trunc(r))
+
+
+@action(reads=[], writes=["observation", "context"])
+async def topology_analysis(
+    state: State, entity: str = "", mode: str = "service_context", hops: int = 2
+) -> State:
+    args: dict[str, object] = {"mode": mode, "hops": hops}
+    if entity:
+        args["entity"] = entity
+    r = await call_upstream(OBSERVE, "topology_analysis", args)
+    return state.update(observation=_trunc(r), context=True)
+
+
+# Phase 3 - Hypothesis Generation (re-callable: this is the refutation loop)
+@action(reads=[], writes=["observation", "hypothesized", "candidates"])
+async def record_hypothesis(
+    state: State, entities: list | None = None, rationale: str = ""
+) -> State:
+    candidates = entities or []
+    return state.update(
+        observation=(
+            f"Hypothesis recorded: {candidates}. Now gather Phase 4 evidence "
+            f"(metrics/traces/events/spec/changes) to validate or refute it. If the "
+            f"evidence refutes it, call record_hypothesis again with a revised candidate."
+        ),
+        hypothesized=True,
+        candidates=candidates,
+    )
+
+
+# Phase 4 - Evidence Collection Loop
+@action(reads=[], writes=["observation", "evidence"])
+async def get_metric_anomalies(state: State, k8_object_name: str = "") -> State:
+    r = await call_upstream(
+        OBSERVE, "get_metric_anomalies", {"k8_object_name": k8_object_name}
+    )
+    return state.update(observation=_trunc(r), evidence=True)
+
+
+@action(reads=[], writes=["observation", "evidence"])
+async def get_trace_error_tree(state: State, service: str = "") -> State:
+    args = {"service": service} if service else {}
+    r = await call_upstream(OBSERVE, "get_trace_error_tree", args)
+    return state.update(observation=_trunc(r), evidence=True)
+
+
+@action(reads=[], writes=["observation", "evidence"])
+async def event_analysis(state: State, limit: int = 50) -> State:
+    r = await call_upstream(OBSERVE, "event_analysis", {"limit": limit})
+    return state.update(observation=_trunc(r), evidence=True)
+
+
+@action(reads=[], writes=["observation", "evidence"])
+async def get_k8_spec(state: State, k8_object_name: str = "") -> State:
+    r = await call_upstream(OBSERVE, "get_k8_spec", {"k8_object_name": k8_object_name})
+    return state.update(observation=_trunc(r), evidence=True)
+
+
+@action(reads=[], writes=["observation", "evidence"])
+async def k8s_spec_change_analysis(state: State) -> State:
+    r = await call_upstream(OBSERVE, "k8s_spec_change_analysis", {})
+    return state.update(observation=_trunc(r), evidence=True)
+
+
+@action(reads=[], writes=["observation", "evidence"])
+async def get_context_contract(state: State, k8_object: str = "") -> State:
+    r = await call_upstream(OBSERVE, "get_context_contract", {"k8_object": k8_object})
+    return state.update(observation=_trunc(r), evidence=True)
+
+
+# Phase 6 - Conclusion
+@action(reads=[], writes=["observation", "diagnosis", "reported"])
+async def submit_diagnosis(
+    state: State,
+    entities: list | None = None,
+    propagations: list | None = None,
+    propagation_chain: list | None = None,
+) -> State:
+    chain = propagations or propagation_chain or []
+    diagnosis = {"entities": entities or [], "propagations": chain}
+    return state.update(
+        observation="Diagnosis submitted.", diagnosis=diagnosis, reported=True
+    )
+
+
+# precondition per action, as a Burr state predicate over real observed state
+ALWAYS = "True"
+PRECONDITION = {
+    # Phase 1 / Phase 2: discovery, always reachable
+    "alert_summary": ALWAYS,
+    "alert_analysis": ALWAYS,
+    "build_topology": ALWAYS,
+    "topology_analysis": ALWAYS,
+    # Phase 3: hypothesis requires topology examined AND alerts read
+    "record_hypothesis": "context and symptoms",
+    # Phase 4: evidence requires a standing hypothesis (loop re-enters Phase 3 freely)
+    "get_metric_anomalies": "hypothesized",
+    "get_trace_error_tree": "hypothesized",
+    "event_analysis": "hypothesized",
+    "get_k8_spec": "hypothesized",
+    "k8s_spec_change_analysis": "hypothesized",
+    "get_context_contract": "hypothesized",
+    # Phase 6: report requires evidence actually gathered
+    "submit_diagnosis": "evidence",
+}
+
+ACTIONS = {
+    "alert_summary": alert_summary,
+    "alert_analysis": alert_analysis,
+    "build_topology": build_topology,
+    "topology_analysis": topology_analysis,
+    "record_hypothesis": record_hypothesis,
+    "get_metric_anomalies": get_metric_anomalies,
+    "get_trace_error_tree": get_trace_error_tree,
+    "event_analysis": event_analysis,
+    "get_k8_spec": get_k8_spec,
+    "k8s_spec_change_analysis": k8s_spec_change_analysis,
+    "get_context_contract": get_context_contract,
+    "submit_diagnosis": submit_diagnosis,
+}
+
+
+@action(reads=[], writes=[])
+async def start(state: State) -> State:
+    return state
+
+
+def build_sre_app(
+    partition_key: str | None = None,
+    app_id: str | None = None,
+    procedure: str = "faithful",
+):
+    builder = ApplicationBuilder().with_actions(start=start, **ACTIONS)
+
+    transitions = []
+    sources = ["start", *PRECONDITION]
+    for src in sources:
+        for tgt, precond in PRECONDITION.items():
+            transitions.append((src, tgt, Condition.expr(precond)))
+
+    builder = builder.with_transitions(*transitions)
+    app = builder.with_state(
+        procedure=procedure,
+        context=False,
+        symptoms=False,
+        hypothesized=False,
+        evidence=False,
+        reported=False,
+        candidates=[],
+        observation="",
+        diagnosis={},
+    ).with_entrypoint("start")
+    if partition_key is not None or app_id is not None:
+        app = app.with_identifiers(partition_key=partition_key, app_id=app_id)
+    return app.build()
