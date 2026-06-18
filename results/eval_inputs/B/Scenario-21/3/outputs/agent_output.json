@@ -1,0 +1,56 @@
+{
+  "entities": [
+    {
+      "name": "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress",
+      "contributing_factor": true,
+      "reasoning": "Memory stress chaos was actively injected on the Valkey (Redis) service that provides caching for the cart service. This is the root cause fault that triggered the incident."
+    },
+    {
+      "name": "otel-demo/StatefulSet/valkey-cart",
+      "contributing_factor": true,
+      "reasoning": "Valkey-cart (Redis cache) is a critical dependency for the cart service. When stressed with memory pressure from the chaos experiment, it became unable to serve requests, causing downstream failures. The valkey-cart pod eventually crashed (OOMKilled) at 17:57:49Z as evidenced by the resourceVersion change in the Deployment at that time."
+    },
+    {
+      "name": "otel-demo/Deployment/cart",
+      "contributing_factor": false,
+      "reasoning": "Cart service experienced request errors and latency because its dependency (valkey-cart) failed due to memory stress. The cart service itself did not malfunction independently; it is a victim of the upstream valkey-cart failure."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend experienced request errors because its downstream dependency (cart service) failed due to valkey-cart memory stress. Frontend is a downstream victim in the causal chain."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy (entry point) experienced request errors and latency because both frontend and cart services it proxies to experienced failures due to valkey-cart memory stress. It is a downstream aggregator of failures."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress",
+      "target": "otel-demo/StatefulSet/valkey-cart",
+      "condition": "Memory stress chaos experiment applied",
+      "effect": "Valkey-cart Redis service becomes memory-constrained, unable to serve cache requests efficiently, eventually OOMKilled at 17:57:49Z"
+    },
+    {
+      "source": "otel-demo/StatefulSet/valkey-cart",
+      "target": "otel-demo/Deployment/cart",
+      "condition": "Valkey-cart service unavailable or degraded",
+      "effect": "Cart service cannot store/retrieve session data from cache, causing request failures and latency starting at ~17:56"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "Cart service error rate increases",
+      "effect": "Frontend requests to cart service fail, causing frontend to have elevated error rates starting at ~17:55"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "Frontend service error rate increases",
+      "effect": "Frontend-proxy that proxies to frontend sees elevated error rates and latency starting at 17:38"
+    }
+  ],
+  "alerts_explained": []
+}

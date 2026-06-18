@@ -1,0 +1,56 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/Deployment/product-catalog-service",
+      "contributing_factor": true,
+      "reasoning": "NetworkChaos experiment was applied to product-catalog pod, causing network delays. This pod scales the egress/ingress traffic, making the service slow or unresponsive. All three downstream services (frontend, checkout, recommendation) that call product-catalog experience timeouts and errors. This is the root cause of the incident."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend's RequestErrorRate and RequestLatency are consequences of product-catalog being slow. Frontend itself is healthy; the errors are due to upstream chaos on product-catalog. The service is not independently causing issues."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy's RequestErrorRate and RequestLatency are propagated from frontend's failures downstream. As the entry point, frontend-proxy surfaces the errors but is not the independent cause; it is a victim of the product-catalog network chaos."
+    },
+    {
+      "name": "otel-demo/Deployment/checkout-service",
+      "contributing_factor": false,
+      "reasoning": "Checkout's RequestLatency and RequestErrorRate are caused by product-catalog being slow, which checkout calls. Checkout is not independently failing; it is impacted by the product-catalog degradation."
+    },
+    {
+      "name": "otel-demo/Deployment/recommendation-service",
+      "contributing_factor": false,
+      "reasoning": "Recommendation's NoRequestsDetected alert is caused by recommendation's requests to product-catalog timing out/failing. Recommendation itself is not the independent cause; it is a victim of product-catalog degradation."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/Deployment/product-catalog-service",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "Product-catalog experiences network delays from NetworkChaos experiment",
+      "effect": "Frontend requests to product-catalog timeout or error, causing RequestErrorRate and RequestLatency on frontend"
+    },
+    {
+      "source": "otel-demo/Deployment/product-catalog-service",
+      "target": "otel-demo/Deployment/recommendation-service",
+      "condition": "Product-catalog is slow and unresponsive due to network delays",
+      "effect": "Recommendation requests to product-catalog hang or fail completely, triggering NoRequestsDetected alert"
+    },
+    {
+      "source": "otel-demo/Deployment/product-catalog-service",
+      "target": "otel-demo/Deployment/checkout-service",
+      "condition": "Product-catalog is slow and unresponsive due to network delays",
+      "effect": "Checkout requests to product-catalog experience latency, causing RequestLatency and RequestErrorRate on checkout"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "Frontend experiences high error rate from product-catalog failures",
+      "effect": "Frontend-proxy sees elevated RequestErrorRate and RequestLatency due to frontend failures"
+    }
+  ],
+  "alerts_explained": []
+}

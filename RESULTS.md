@@ -1,109 +1,96 @@
 # ITBench SRE Diagnosis: Theodosia-gated vs raw prompted agent
 
 Preliminary pilot. Both arms run `claude-haiku-4-5` through the Claude Agent SDK
-(subscription quota, not API billing) against ITBench-Lite SRE snapshots, scored with a
-deterministic re-implementation of ITBench's fault-localization metrics. No LLM is used
-as a judge anywhere. Numbers are small-n (5 scenarios x 3 trials per arm) and reported
-as preliminary.
+(subscription quota, not API billing) against ITBench-Lite SRE snapshots. Both arms use
+ITBench's own shipped offline prompt
+(`zero/zero-config/prompts/sre_react_shell_investigation.md`). The gate is a Burr FSM
+mounted as a Theodosia MCP server. The single manipulated variable is whether the
+procedure is enforced by the state machine (Arm B) or only described in the prompt
+(Arm A). Same model, same tools, same task.
 
-Both arms use ITBench's own shipped offline prompt
-(`zero/zero-config/prompts/sre_react_shell_investigation.md`). The gate is enforced by a
-Burr FSM mounted as a Theodosia MCP server. The single manipulated variable is whether
-that procedure is enforced by the state machine or only described in the prompt.
+Scoring is ITBench's own evaluator (`itbench_evaluations`, the LLM-as-judge it ships),
+run unmodified through its CLI. We do not score with a custom metric. See the retraction
+below for why.
 
 ## Headline
 
-With the gate's machinery surfaced the way Theodosia actually does it (the MCP server's
-own `instructions`), the gated agent beats the raw agent on every metric:
+On 5 scenarios x 3 trials per arm, scored by ITBench's own judge, **enforcing the
+procedure did not improve diagnosis quality.** The raw agent is slightly ahead on every
+metric.
 
-| Haiku, n=15/arm | rc pass@1 | rc pass^k | rc_f1 | prop_f1 | loc hit | refusals | submit |
-|---|---|---|---|---|---|---|---|
-| A (raw) | 0.80 | 0.60 | 0.778 | 0.134 | 0.07 | n/a | 15/15 |
-| B (gated, faithful) | **0.93** | **0.80** | **0.889** | **0.306** | **0.20** | **0** | 15/15 |
+| Haiku, n=15/arm, ITBench judge | rc pass@1 | rc pass^k | rc entity F1 | propagation | reasoning | fault loc |
+|---|---|---|---|---|---|---|
+| A (raw) | **0.93** | **0.80** | **0.978** | **0.776** | **0.867** | **0.933** |
+| B (gated, faithful) | 0.80 | 0.60 | 0.889 | 0.697 | 0.633 | 0.733 |
 
-Per-scenario root-cause hits:
+`rc pass@1` is the fraction of trials with root-cause entity F1 = 1.0; `rc pass^k` is the
+fraction of scenarios where all three trials hit. Judge: `claude-sonnet-4-6` via the
+Anthropic OpenAI-compatible endpoint, ITBench's unmodified CLI, one criterion per run.
+Raw per-trial judgements and the aggregation are in `results/itbench_judge/`.
+
+Per-scenario root-cause entity F1 per trial:
 
 | Scenario | Arm A | Arm B (gated) |
 |---|---|---|
-| 2 (config) | hit, hit, hit | hit, hit, hit |
-| 5 (config) | hit, hit, hit | hit, hit, hit |
-| 12 (config, deep) | hit, hit, hit | hit, hit, hit |
-| 17 (latency, chaos) | hit, miss, miss | hit, miss, hit |
-| 21 (saturation, chaos) | miss, hit, hit | hit, hit, hit |
+| 2 (config) | 0.67, 1.0, 1.0 | 1.0, 1.0, 1.0 |
+| 5 (config) | 1.0, 1.0, 1.0 | 1.0, 1.0, 1.0 |
+| 12 (config, deep) | 1.0, 1.0, 1.0 | 1.0, 1.0, 1.0 |
+| 17 (latency, chaos) | 1.0, 1.0, 1.0 | 1.0, 0.0, 0.67 |
+| 21 (saturation, chaos) | 1.0, 1.0, 1.0 | 1.0, 1.0, 0.67 |
 
-Arm B matches Arm A on the config faults, and pulls ahead on the chaos faults (S21 3/3
-vs 2/3, S17 2/3 vs 1/3), which lifts pass^k from 0.60 to 0.80 (4/5 scenarios consistent
-vs 3/5). It does this with zero refusals and a 100% submit rate.
+The two arms tie on the config faults. The raw agent pulls ahead on the chaos faults
+(17, 21), which is the opposite of what an earlier custom scorer reported.
 
-## How the gate's machinery is surfaced (the load-bearing detail)
+## Retraction: the earlier "gated wins every metric" result was a scoring artifact
 
-There are two separate surfaces, and conflating them was the main methodological error in
-earlier iterations:
+An earlier version of this file claimed Arm B beat Arm A on every metric (pass@1 0.93 vs
+0.80, pass^k 0.80 vs 0.60). That came from a custom deterministic scorer in this repo
+that enforced the entity `kind` label when matching a predicted entity to the ground
+truth. Arm A tended to label entities as `Deployment` or `Schedule`; the ground truth
+uses `Service` for victim entities and `NetworkChaos`/`StressChaos` for chaos faults. The
+scorer counted Arm A's correct-but-differently-typed entities as misses, which suppressed
+Arm A and inflated the gap.
 
-1. **The tool-call surface**: a single `step` tool whose `action` parameter is an enum of
-   the FSM's action names. This is all the model can *call*.
-2. **The MCP server prompt**: Theodosia's own `instructions`, which the agent reads as
-   context. It contains the task-agnostic machinery primer *and* the action/transition
-   surface that conveys the phases and their gates, e.g.
-   `submit_diagnosis (when: evidence)`, `record_hypothesis (when: context and symptoms)`.
+ITBench's own judge matches by semantic intent, not by exact `kind` string. Under it the
+gap reverses: the same agent outputs that scored 0.93/0.80 for Arm B and 0.80/0.60 for
+Arm A under the custom scorer score 0.80/0.60 for Arm B and 0.93/0.80 for Arm A under the
+judge. The custom scorer is retired as an authority. It remains in the tree
+(`itbench/scorer.py`) only as the thing that produced the artifact.
 
-The canonical Arm B surfaces Theodosia's real server prompt verbatim, separate from the
-tool surface. This matters: switching Arm B from a hand-written prompt to the faithful
-server prompt raised pass@1 from 0.80 to 0.93 and pass^k from 0.40 to 0.80 (see the
-comparison below). The transition surface telling the agent "you may conclude once
-evidence is gathered" is what lets the gated agent both navigate cleanly (0 refusals) and
-terminate.
+## Why the gated agent regresses here
 
-## The mechanism: an enforced refutation loop
+The regression is two judgement failures the gate cannot prevent:
 
-The FSM is a faithful graph of the shipped prompt's six-phase ReAct procedure (full
-rationale in `ITBENCH_FSM.md`), and Phase 4 is an explicit evidence loop. In 12 of 15
-gated runs the agent recorded more than one hypothesis: the first hypothesis is the
-loud downstream victim, and the enforced loop forces a revision to the upstream cause.
-Verbatim from the logs:
+- **Over-listing.** Arm B often marks more than one entity as a contributing factor (for
+  example, on Scenario-17 trial 3 it adds `otel-demo/Deployment/product-catalog` alongside
+  the correct `NetworkChaos`), which costs precision. The gate enforces the order of the
+  phases; it does not constrain how many entities the model asserts in the final step.
+- **Noise-blaming.** On Scenario-17 trial 2, Arm B concludes on the `kube-system`
+  control-plane components (`kube-scheduler`, `kube-controller-manager`) that fire in every
+  snapshot, rather than the injected `NetworkChaos` fault. That is an attention failure,
+  not an ordering failure.
 
-- S2/S5/S12: `[frontend-proxy, ad, recommendation, ...]` -> `flagd-config` (ConfigMap)
-- S17: `[recommendation, product-reviews]` -> `chaos-mesh/NetworkChaos/...product-catalog`
+The gate enforces ordering. It cannot supply the judgment to attend to the right signal
+or to stop over-listing. On this set the raw agent made those errors less often.
 
-The raw agent reaches the same answers often enough to tie on the config faults, but its
-propagation chains are weaker (prop_f1 0.13 vs 0.31) and it is less consistent on the
-chaos faults, because it does not reliably reconstruct the cause-to-victim path.
+## What does not depend on the score: the audit trail
 
-## Scenario set
-
-Five ITBench-Lite v0.2 SRE snapshots spanning fault mechanisms with a root cause upstream
-of the alerting service: 2/5/12 are `flagd` config-flag faults (ConfigMap root cause),
-17/21 are Chaos Mesh faults (root cause in the `chaos-mesh` namespace, outside the app
-topology). Each arm ran each scenario 3 times; all 30 runs completed with zero run
-failures. The diagnosis task is scored, not repair (repair needs a live cluster, which
-does not fit the 16 GB Mac Mini; see `SETUP.md` and `ITBENCH_INTROSPECTION.md`).
-
-## Hand-rolled vs faithful surfacing (why the canonical changed)
-
-| Haiku Arm B | rc pass@1 | rc pass^k | rc_f1 | prop_f1 |
-|---|---|---|---|---|
-| hand-rolled machinery prompt | 0.80 | 0.40 | 0.778 | 0.359 |
-| faithful server prompt (canonical) | **0.93** | **0.80** | 0.889 | 0.306 |
-
-The hand-rolled prompt under-sold the gate: it described the workflow in prose but did
-not give the agent Theodosia's transition surface (the explicit gating, including when
-the terminal action becomes available). Surfacing the real server prompt is both more
-faithful to a production Theodosia deployment and materially better. The prior run is
-preserved at `results/pilot_prefaithful.json`.
-
-An earlier ablation that varied how much machinery the model was told (bare enum vs the
-primer vs a live state view) is in `results/ablation-machinery.md`. Its finding still
-holds and motivated this change: the action-name enum is the load-bearing element for
-clean traversal (0 refusals), and over-surfacing a live state view can suppress the
-productive exploration. The faithful server prompt is the principled endpoint of that
-ablation.
+The reliability comparison above is the part that did not hold. The structural property
+is separate and does hold. A raw ReAct run is prose: to know what it did you parse the
+turns and trust them. A gated run is a typed transition log, where each step records the
+action, its inputs, the set of actions that were valid at that point, whether it was
+refused, and the resulting state change. "Did the agent follow the procedure" is checkable
+rather than inferred, and a skipped required step is impossible by construction. Theodosia
+can make that trace tamper-evident with a hash-chained ledger. This is true regardless of
+which arm scores higher, so it is the claim that survives this pilot.
 
 ## Weak local model: machinery teaches traversal, not termination
 
 We tested the same faithful setup on a weak local model on the Mac Mini
 (`mlx-community/Qwen2.5-7B-Instruct-4bit`, driven in-process via `mlx_lm`; see
-`docs/itbench-repro.md`). The honest finding is a clean negative that sharpens the
-result above.
+`docs/itbench-repro.md`). This finding is about behavior (whether the model drives the
+machine and whether it terminates), not about the diagnosis score, so it is unaffected by
+the scoring retraction.
 
 Across four surfacing conditions on Scenario-2, Qwen2.5-7B **never concluded**:
 
@@ -114,62 +101,57 @@ Across four surfacing conditions on Scenario-2, Qwen2.5-7B **never concluded**:
 | + graph and live state | many | looped past 24 min | no |
 | faithful server prompt | 16 | broad exploration, re-entered `start` | no |
 
-The 7B *operates* the step machine (it drives `step`, recovers from refusals, never makes
-an invalid move under the bare enum), but it has no stopping criterion: it investigates
+The 7B operates the step machine (it drives `step`, recovers from refusals, never makes an
+invalid move under the bare enum), but it has no stopping criterion: it investigates
 indefinitely and never calls `submit_diagnosis`, even when the server prompt explicitly
 lists `submit_diagnosis (when: evidence)`. Surfacing the phases is necessary for traversal
-but not sufficient for *termination* on a model this weak. That is exactly the ingredient
-Haiku has (under the identical faithful surfacing it submits all 15 runs with 0 refusals)
-and a 7B lacks. The gate enforces ordering; it cannot supply agentic judgment.
+but not sufficient for termination on a model this weak. We did not add any completion aid
+to force the weak model to submit (an earlier attempt to auto-wrap or hint the submit call
+was reverted as unfaithful: in production Theodosia exposes only `step`, and the model must
+learn to drive it).
 
-We did not add any completion aid to force the weak model to submit (an earlier attempt
-to auto-wrap or hint the submit call was reverted as unfaithful: in production Theodosia
-exposes only `step`, and the model must learn to drive it).
+## Scenario set
 
-## Granite 4.1 8B on MLX: feasibility notes
-
-Granite 4.1 8B is the dense `GraniteForCausalLM` (128K context), not the hybrid-Mamba
-variant. On a 16 GB M4, build selection is the gotcha:
-
-- `Basher17/unsloth-granite-4.1-8b-mlx-oQ4` (4-bit): fails to load (ships a quantized
-  `lm_head` incompatible with the tied-embedding Granite class).
-- `nightmedia/granite-4.1-8b-mxfp8-mlx` (8-bit): loads but OOMs (8.5 GB weights + Metal
-  buffers exceed 16 GB even at idle).
-- local `mlx_lm.convert` to 4-bit: fails; mlx-lm 0.31.3 (the latest) does not handle
-  `granite-4.1-8b`'s untied `lm_head`.
-- **`mlx-community/granite-4.1-8b-4bit`**: loads and fits at 4-bit. This is the one to use.
-
-In practice the 4-bit 8B was slow (~19 min/run) and produced degenerate output (garbled
-entity names, hallucinated tool names), so its diagnoses are floor-quality; Qwen2.5-7B was
-the cleaner weak-model probe.
+Five ITBench-Lite v0.2 SRE snapshots spanning fault mechanisms with a root cause upstream
+of the alerting service: 2/5/12 are `flagd` config-flag faults (ConfigMap root cause),
+17/21 are Chaos Mesh faults (root cause in the `chaos-mesh` namespace, outside the app
+topology). Each arm ran each scenario 3 times; all 30 runs completed with zero run
+failures. The diagnosis task is scored, not repair (repair needs a live cluster, which
+does not fit the 16 GB Mac Mini; see `SETUP.md` and `ITBENCH_INTROSPECTION.md`).
 
 ## Honest limitations
 
-- **Small n.** Five scenarios, three trials. Arm B's win (pass@1 0.93 vs 0.80, pass^k 0.80
-  vs 0.60) is directional, not significance-tested; with three trials per scenario these
-  gaps are within what chance can produce on a handful of scenarios. The next step is the
-  full 35 scenarios at higher k.
+- **Small n, and the gap is the wrong sign for the original thesis.** Five scenarios,
+  three trials. On this set the gate does not help and slightly hurts. Whether that is a
+  real regression or noise needs the full 35 scenarios at higher k; that run is the next
+  step.
 - **Diagnosis only, offline.** Repair (`% Resolved`) is out of scope.
-- **Deterministic scorer, not ITBench's hosted judge.** Scores are our reproducible
-  re-implementation of ITBench's published metric definitions against the snapshot ground
-  truth (alias-aware), not the hosted NTAM backend and not the `itbench_evaluations` LLM
-  judge.
+- **Judge variance.** ITBench's judge is an LLM at temperature 0, not a deterministic
+  function. The per-trial judgements are saved so the scoring is inspectable, but a
+  different judge model could shift absolute numbers.
 - **The weak-model result is one scenario per condition.** It is a consistent, repeatable
-  failure (every condition, deterministic seed), but it is not a full sweep; it is
-  reported as a probe, not a measured rate.
+  failure (every condition, deterministic seed), reported as a probe, not a measured rate.
 
 ## Reproducing
+
+Generate the agent diagnoses (both arms, Haiku):
 
 ```
 source .venv-itbench/bin/activate
 python -m itbench.run_pilot --scenarios 2,5,12,17,21 --trials 3 --backend claude --machinery faithful
-# -> results/pilot.json   (Arm A + faithful Arm B, Haiku)
-# weak local model on the Mac Mini (see docs/itbench-repro.md):
-python -m itbench.run_pilot --scenarios 2 --arms B --backend mlx \
-  --model mlx-community/Qwen2.5-7B-Instruct-4bit --machinery faithful
+# -> results/pilot.json
 ```
 
-Per-run detail (every step, every refusal, every hypothesis, the diagnosis, the score,
-usage) is in `results/pilot.json`; the prior hand-rolled-prompt run is in
-`results/pilot_prefaithful.json`; the machinery-surfacing ablation is in
-`results/ablation-machinery.md`.
+Score them with ITBench's own evaluator (its unmodified CLI), then aggregate:
+
+```
+# write each run's diagnosis into ITBench's expected layout, then per criterion:
+python -m itbench_evaluations -g <ITBench-Lite snapshots dir> -o results/eval_inputs/<A|B> \
+  -r results/itbench_judge/ev_<A|B>_<CRITERION>.json -e <CRITERION>
+python itbench/aggregate_itbench_eval.py
+```
+
+The judge needs `JUDGE_BASE_URL`, `JUDGE_API_KEY`, `JUDGE_MODEL` in the environment. We
+used `claude-sonnet-4-6` via `https://api.anthropic.com/v1/`. Per-run detail (every step,
+every refusal, every hypothesis, the diagnosis, usage) is in `results/pilot.json`; the
+judge's per-trial scores are in `results/itbench_judge/`.

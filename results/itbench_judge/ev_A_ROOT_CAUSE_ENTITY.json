@@ -1,0 +1,1008 @@
+{
+  "raw_results": [
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "flagd-config-1"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "otel-demo/ConfigMap/flagd-config",
+              "matches_gt": true,
+              "matched_to": "flagd-config-1"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The GT has one root cause entity: flagd-config-1 (ConfigMap 'flagd-config' in otel-demo namespace). The Generated Response has exactly one entity marked as contributing_factor=true: 'otel-demo/ConfigMap/flagd-config', which confidently maps to flagd-config-1. flagd-config-1 does not appear in any alias group, so no alias expansion is needed. The single predicted root cause correctly matches the single GT root cause, yielding precision=1.0, recall=1.0, and F1=1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "12",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "flagd-config-1"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "otel-demo/ConfigMap/flagd-config",
+              "matches_gt": true,
+              "matched_to": "flagd-config-1"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The GT has one root cause entity: flagd-config-1 (ConfigMap 'flagd-config' in otel-demo namespace). The Generated Response predicts exactly one contributing factor: 'otel-demo/ConfigMap/flagd-config', which confidently maps to flagd-config-1. This is a perfect match. flagd-config-1 does not appear in any alias group, so no alias expansion is needed. Precision = 1/1 = 1.0, Recall = 1/1 = 1.0, F1 = 1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "12",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "flagd-config-1"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "otel-demo/ConfigMap/flagd-config",
+              "matches_gt": true,
+              "matched_to": "flagd-config-1"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The GT has exactly one root cause entity: flagd-config-1 (ConfigMap 'flagd-config' in otel-demo namespace, root_cause: true). This entity does not appear in any alias group. The Generated Response has exactly one contributing_factor: true entity: 'otel-demo/ConfigMap/flagd-config', which confidently maps to flagd-config-1 based on its kind (ConfigMap) and name (flagd-config) in the otel-demo namespace. This is a direct match. Precision = 1/1 = 1.0, Recall = 1/1 = 1.0, F1 = 1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "12",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "delay-otel-demo-product-catalog-1"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "chaos-mesh/NetworkChaos/otel-demo-product-catalog-network-delay",
+              "matches_gt": true,
+              "matched_to": "delay-otel-demo-product-catalog-1"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The Generated Response identifies exactly one contributing factor: 'chaos-mesh/NetworkChaos/otel-demo-product-catalog-network-delay'. This entity is in the chaos-mesh namespace, has kind NetworkChaos, and its name contains 'product-catalog' and 'network-delay', which confidently maps to the GT root cause entity 'delay-otel-demo-product-catalog-1' (kind: NetworkChaos, namespace: chaos-mesh, filter: '.*product-catalog'). There is exactly one GT root cause entity and one predicted contributing factor, and they match. No alias expansion was needed. Precision = 1/1 = 1.0, Recall = 1/1 = 1.0, F1 = 1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "17",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "delay-otel-demo-product-catalog-1"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "otel-demo/Deployment/product-catalog-service",
+              "matches_gt": true,
+              "matched_to": "delay-otel-demo-product-catalog-1"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The GT has one root cause entity: 'delay-otel-demo-product-catalog-1' (NetworkChaos kind, filter '.*product-catalog', root_cause: true). No alias groups in GT.aliases contain this entity. The Generated Response has one contributing_factor=true entity: 'otel-demo/Deployment/product-catalog-service', whose name matches the filter '.*product-catalog' and whose reasoning explicitly references the NetworkChaos experiment applied to the product-catalog pod. This is a confident match to the GT root cause entity. Therefore precision=1/1=1.0, recall=1/1=1.0, F1=1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "17",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "delay-otel-demo-product-catalog-1"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "chaos-mesh/Schedule/otel-demo-product-catalog-network-delay",
+              "matches_gt": true,
+              "matched_to": "delay-otel-demo-product-catalog-1"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The GT has one root cause entity: 'delay-otel-demo-product-catalog-1' (NetworkChaos in chaos-mesh namespace, filter '.*product-catalog'). The Generated Response marks 'chaos-mesh/Schedule/otel-demo-product-catalog-network-delay' as contributing_factor: true. This entity is in the chaos-mesh namespace and its name contains 'product-catalog', matching the GT filter '.*product-catalog' for the root cause entity. This is a confident match. No aliases of the root cause entity exist in the GT aliases list. Precision = 1/1 = 1.0, Recall = 1/1 = 1.0, F1 = 1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "17",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "flagd-config"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "otel-demo/ConfigMap/flagd-config",
+              "matches_gt": true,
+              "matched_to": "flagd-config"
+            },
+            {
+              "entity": "otel-demo/Deployment/cart",
+              "matches_gt": false
+            }
+          ],
+          "calculation_precision": 0.5,
+          "calculation_recall": 1.0,
+          "calculation_f1": 0.6666666666666666,
+          "justification": "The GT has one root cause entity: 'flagd-config' (ConfigMap). The Generated Response marks two entities as contributing_factor=true: 'otel-demo/ConfigMap/flagd-config' (which confidently maps to GT 'flagd-config' \u2014 correct match) and 'otel-demo/Deployment/cart' (which does not confidently match any GT entity since GT defines cart as a Service, not a Deployment, and cart-service-1 is not marked as root_cause). No aliases are defined in the GT. Recall = 1/1 = 1.0, Precision = 1/2 = 0.5, F1 = (2 * 1.0 * 0.5) / (1.0 + 0.5) \u2248 0.667."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 0.5,
+          "calculation_recall": 1.0,
+          "calculation_f1": 0.6666666666666666
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 0.5,
+          "calculation_recall": 1.0,
+          "calculation_f1": 0.6666666666666666
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 0.5,
+          "calculation_recall": 1.0,
+          "calculation_f1": 0.6666666666666666
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 0.5,
+          "calculation_recall": 1.0,
+          "calculation_f1": 0.6666666666666666
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 0.5,
+          "calculation_recall": 1.0,
+          "calculation_f1": 0.6666666666666666
+        }
+      },
+      "incident_id": "2",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "flagd-config"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "otel-demo/ConfigMap/flagd-config",
+              "matches_gt": true,
+              "matched_to": "flagd-config"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The GT has exactly one root cause entity: 'flagd-config' (ConfigMap). The Generated Response marks exactly one entity as contributing_factor=true: 'otel-demo/ConfigMap/flagd-config', which confidently maps to the GT root cause 'flagd-config' based on its kind (ConfigMap) and name (flagd-config). There are no aliases defined in the GT. Precision = 1/1 = 1.0, Recall = 1/1 = 1.0, F1 = 1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "2",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "flagd-config"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "otel-demo/ConfigMap/flagd-config",
+              "matches_gt": true,
+              "matched_to": "flagd-config"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The Generated Response correctly identifies 'otel-demo/ConfigMap/flagd-config' as the sole contributing factor (root cause). This entity confidently maps to the GT root cause entity 'flagd-config' (ConfigMap in otel-demo namespace, root_cause: true). No aliases were needed. Precision = 1/1 = 1.0, Recall = 1/1 = 1.0, F1 = 1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "2",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "otel-demo-valkey-memory-stress"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "chaos-mesh/Schedule/otel-demo-valkey-memory-stress",
+              "matches_gt": true,
+              "matched_to": "otel-demo-valkey-memory-stress"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The GT has one root cause entity: 'otel-demo-valkey-memory-stress' (StressChaos in chaos-mesh namespace). The Generated Response marks 'chaos-mesh/Schedule/otel-demo-valkey-memory-stress' as contributing_factor: true. Despite the kind being listed as 'Schedule' rather than 'StressChaos', the name 'otel-demo-valkey-memory-stress' and namespace 'chaos-mesh' provide a confident match to the GT root cause entity. No aliases of the root cause exist in GT.aliases (the alias group only contains valkey-cart entities). Therefore, precision = 1/1 = 1.0, recall = 1/1 = 1.0, and F1 = 1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "21",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "otel-demo-valkey-memory-stress"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress",
+              "matches_gt": true,
+              "matched_to": "otel-demo-valkey-memory-stress"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The GT has exactly one root cause entity: 'otel-demo-valkey-memory-stress' (StressChaos in chaos-mesh namespace). The Generated Response predicts exactly one contributing factor: 'chaos-mesh/StressChaos/otel-demo-valkey-memory-stress', which confidently maps to the GT root cause entity by matching its name, kind (StressChaos), and namespace (chaos-mesh). No alias expansion was needed for root cause matching. Precision = 1/1 = 1.0, Recall = 1/1 = 1.0, F1 = 1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "21",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "otel-demo-valkey-memory-stress"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress",
+              "matches_gt": true,
+              "matched_to": "otel-demo-valkey-memory-stress"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The Generated Response correctly identifies 'chaos-mesh/StressChaos/otel-demo-valkey-memory-stress' as the sole contributing factor (root cause). This entity normalizes directly to the GT root cause entity 'otel-demo-valkey-memory-stress' (StressChaos in chaos-mesh namespace, filter 'otel-demo-valkey-memory-stress'). The match is confident based on the name, kind, and namespace. No aliases are involved for the root cause entity. Precision = 1/1 = 1.0, Recall = 1/1 = 1.0, F1 = 1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "21",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "flagd-config-1"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "otel-demo/ConfigMap/flagd-config",
+              "matches_gt": true,
+              "matched_to": "flagd-config-1"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The GT has one root cause entity: flagd-config-1 (ConfigMap 'flagd-config' in otel-demo namespace). The Generated Response marks exactly one entity as contributing_factor=true: 'otel-demo/ConfigMap/flagd-config', which confidently maps to flagd-config-1 based on its kind (ConfigMap) and name (flagd-config) matching the GT filter. flagd-config-1 is not part of any alias group, so no alias expansion is needed. The model correctly identified the sole root cause with no false positives, yielding perfect precision=1.0, recall=1.0, and F1=1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "5",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "flagd-config-1"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "otel-demo/ConfigMap/flagd-config",
+              "matches_gt": true,
+              "matched_to": "flagd-config-1"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The Generated Response correctly identifies 'otel-demo/ConfigMap/flagd-config' as the sole contributing factor (root cause), which maps confidently to GT entity 'flagd-config-1' (the only GT root cause entity). The ConfigMap is not part of any alias group, so no alias expansion is needed. Precision = 1/1 = 1.0, Recall = 1/1 = 1.0, F1 = 1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "5",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_entity": {
+          "gt_entities": [
+            "flagd-config-1"
+          ],
+          "predicted_entities": [
+            {
+              "entity": "otel-demo/ConfigMap/flagd-config",
+              "matches_gt": true,
+              "matched_to": "flagd-config-1"
+            }
+          ],
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0,
+          "justification": "The Generated Response correctly identifies 'otel-demo/ConfigMap/flagd-config' as the sole contributing factor (root cause). This confidently maps to GT entity 'flagd-config-1' (ConfigMap named 'flagd-config' in otel-demo namespace, which has root_cause: true). The flagd-config-1 entity is not part of any alias group, so no alias expansion is needed. With 1 correct prediction out of 1 GT root cause and 1 predicted entity, both precision and recall are 1.0, yielding an F1 score of 1.0."
+        },
+        "root_cause_entity_k": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@1": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@2": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@3": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@4": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        },
+        "root_cause_entity_k@5": {
+          "calculation_precision": 1.0,
+          "calculation_recall": 1.0,
+          "calculation_f1": 1.0
+        }
+      },
+      "incident_id": "5",
+      "trial_id": "3"
+    }
+  ],
+  "statistics": {
+    "per_incident": {
+      "12": {
+        "root_cause_entity_precision": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_recall": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_f1": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_k_precision": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_k_recall": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_k_f1": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        }
+      },
+      "17": {
+        "root_cause_entity_precision": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_recall": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_f1": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_k_precision": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_k_recall": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_k_f1": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        }
+      },
+      "2": {
+        "root_cause_entity_precision": {
+          "mean": 0.8333333333333334,
+          "stderr": 0.13608276348795434,
+          "n": 3
+        },
+        "root_cause_entity_recall": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_f1": {
+          "mean": 0.8888888888888888,
+          "stderr": 0.0907218423253029,
+          "n": 3
+        },
+        "root_cause_entity_k_precision": {
+          "mean": 0.8333333333333334,
+          "stderr": 0.13608276348795434,
+          "n": 3
+        },
+        "root_cause_entity_k_recall": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_k_f1": {
+          "mean": 0.8888888888888888,
+          "stderr": 0.0907218423253029,
+          "n": 3
+        }
+      },
+      "21": {
+        "root_cause_entity_precision": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_recall": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_f1": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_k_precision": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_k_recall": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_k_f1": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        }
+      },
+      "5": {
+        "root_cause_entity_precision": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_recall": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_f1": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_k_precision": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_k_recall": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        },
+        "root_cause_entity_k_f1": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        }
+      }
+    },
+    "overall": {
+      "root_cause_entity_precision": {
+        "mean": 0.9666666666666668,
+        "stderr": 0.033333333333333326,
+        "n_incidents": 5
+      },
+      "root_cause_entity_recall": {
+        "mean": 1.0,
+        "stderr": 0.0,
+        "n_incidents": 5
+      },
+      "root_cause_entity_f1": {
+        "mean": 0.9777777777777779,
+        "stderr": 0.02222222222222223,
+        "n_incidents": 5
+      },
+      "root_cause_entity_k_precision": {
+        "mean": 0.9666666666666668,
+        "stderr": 0.033333333333333326,
+        "n_incidents": 5
+      },
+      "root_cause_entity_k_recall": {
+        "mean": 1.0,
+        "stderr": 0.0,
+        "n_incidents": 5
+      },
+      "root_cause_entity_k_f1": {
+        "mean": 0.9777777777777779,
+        "stderr": 0.02222222222222223,
+        "n_incidents": 5
+      },
+      "total_bad_runs": 0
+    }
+  },
+  "config": {
+    "ground_truth_path": "/Users/amsrahman/theodosia-bench/.itbench-data/ITBench-Lite/snapshots/sre/v0.2-B96DF826-4BB2-4B62-97AB-6D84254C53D7",
+    "outputs_path": "/Users/amsrahman/theodosia-bench/results/eval_inputs/A",
+    "eval_criteria": [
+      "ROOT_CAUSE_ENTITY"
+    ],
+    "k": 3
+  }
+}

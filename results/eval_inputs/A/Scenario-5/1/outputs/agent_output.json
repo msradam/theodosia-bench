@@ -1,0 +1,67 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "ConfigMap was modified at 2025-12-15 17:47:32 to enable the 'adFailure' flag (changed from defaultVariant 'off' to 'on'). This is the root cause that triggered the cascade of failures. The flag injection is the independent cause."
+    },
+    {
+      "name": "otel-demo/Deployment/ad",
+      "contributing_factor": false,
+      "reasoning": "The ad service deployment itself did not fail; rather, it was working as designed by respecting the enabled adFailure flag from the flagd-config. The deployment received the flag change and began failing requests as configured. This is a downstream consequence of the flagd-config change, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend failed because it calls ad service which was intentionally made to fail. The RequestErrorRate alert on frontend is a symptom of upstream ad service failures, not an independent root cause."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy experienced RequestErrorRate because it proxies frontend requests, which in turn are failing due to ad service unavailability. This is a propagated failure, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Deployment/recommendation-service",
+      "contributing_factor": false,
+      "reasoning": "Recommendation service RequestErrorRate is caused by failures in downstream services (product-catalog-service and ad service dependencies). This is a symptom of the root cause, not an independent factor."
+    },
+    {
+      "name": "otel-demo/Deployment/fraud-detection-service",
+      "contributing_factor": false,
+      "reasoning": "Fraud-detection service failures are caused by propagation of ad service failures through the request chain. Not an independent root cause."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/ad",
+      "condition": "adFailure flag set to defaultVariant 'on'",
+      "effect": "ad service instances begin failing all HTTP requests with error responses"
+    },
+    {
+      "source": "otel-demo/Deployment/ad",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "frontend makes requests to ad service",
+      "effect": "frontend receives error responses from ad service, increasing error rate on endpoints that call ad"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "frontend-proxy proxies requests to frontend",
+      "effect": "frontend-proxy passes through errors from frontend, triggering RequestErrorRate alert at proxy level"
+    },
+    {
+      "source": "otel-demo/Deployment/ad",
+      "target": "otel-demo/Deployment/recommendation-service",
+      "condition": "recommendation service dependencies include ad service data",
+      "effect": "recommendation service requests fail due to unavailable ad service or inconsistent product data"
+    },
+    {
+      "source": "otel-demo/Deployment/ad",
+      "target": "otel-demo/Deployment/fraud-detection-service",
+      "condition": "fraud-detection service participates in request chain that includes ad service",
+      "effect": "fraud-detection service RequestErrorRate increases as downstream services fail"
+    }
+  ],
+  "alerts_explained": []
+}

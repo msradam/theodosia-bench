@@ -1,0 +1,67 @@
+{
+  "entities": [
+    {
+      "name": "chaos-mesh/NetworkChaos/otel-demo-product-catalog-network-delay",
+      "contributing_factor": true,
+      "reasoning": "Root cause: NetworkChaos experiment that injects network delays on product-catalog pods was active from 2025-12-15 16:28. This is the independent upstream cause that triggered the entire incident cascade."
+    },
+    {
+      "name": "otel-demo/Deployment/product-catalog",
+      "contributing_factor": true,
+      "reasoning": "The product-catalog service itself, which was the target of the chaos injection. The injected delays on this service directly caused downstream latency and errors in all services that depend on it."
+    },
+    {
+      "name": "otel-demo/Service/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend experienced RequestErrorRate and RequestLatency, but this is a downstream effect of product-catalog being slow. Frontend's failures are entirely explained by its dependency on the delayed product-catalog service."
+    },
+    {
+      "name": "otel-demo/Service/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Recommendation service experienced NoRequestsDetected, but this is a symptom caused by product-catalog delays cascading through it. When product-catalog becomes slow/unavailable, recommendation (which calls it) becomes overloaded and eventually unresponsive."
+    },
+    {
+      "name": "otel-demo/Service/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy shows RequestErrorRate and RequestLatency, but these are downstream symptoms from frontend's inability to handle requests due to product-catalog latency."
+    },
+    {
+      "name": "otel-demo/Service/checkout",
+      "contributing_factor": false,
+      "reasoning": "Checkout shows RequestLatency, but this is a cascading effect. It fails because frontend (which it serves through the call chain) is under stress from product-catalog delays."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "chaos-mesh/NetworkChaos/otel-demo-product-catalog-network-delay",
+      "target": "otel-demo/Deployment/product-catalog",
+      "condition": "Chaos experiment active from 16:28 on 2025-12-15",
+      "effect": "Network delays injected on product-catalog pods, increasing response latency"
+    },
+    {
+      "source": "otel-demo/Deployment/product-catalog",
+      "target": "otel-demo/Service/frontend",
+      "condition": "Frontend calls product-catalog for product listing operations",
+      "effect": "Frontend experiences increased latency and error rates (RequestErrorRate ~17:35, RequestLatency ~17:55)"
+    },
+    {
+      "source": "otel-demo/Deployment/product-catalog",
+      "target": "otel-demo/Service/recommendation",
+      "condition": "Recommendation calls product-catalog to get product details for recommendations",
+      "effect": "Recommendation service experiences latency degradation and eventually becomes unresponsive (NoRequestsDetected ~18:00)"
+    },
+    {
+      "source": "otel-demo/Service/frontend",
+      "target": "otel-demo/Service/frontend-proxy",
+      "condition": "Frontend-proxy routes requests to frontend",
+      "effect": "Frontend-proxy shows RequestErrorRate and RequestLatency as frontend becomes slow to respond"
+    },
+    {
+      "source": "otel-demo/Service/frontend",
+      "target": "otel-demo/Service/checkout",
+      "condition": "Frontend integrates checkout service for purchase operations",
+      "effect": "Checkout experiences RequestLatency as the call chain through frontend to product-catalog adds cumulative latency"
+    }
+  ],
+  "alerts_explained": []
+}

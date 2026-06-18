@@ -1,0 +1,67 @@
+{
+  "entities": [
+    {
+      "name": "kube-system/Component/kube-scheduler",
+      "contributing_factor": true,
+      "reasoning": "KubeSchedulerDown alert starts at 17:42:08, preventing pod scheduling and management. This is an independent infrastructure failure that cascades downstream."
+    },
+    {
+      "name": "kube-system/Component/kube-controller-manager",
+      "contributing_factor": true,
+      "reasoning": "KubeControllerManagerDown alert starts at 17:43:08, preventing pod lifecycle management. Combined with scheduler failure, this prevents recommendation service recovery."
+    },
+    {
+      "name": "otel-demo/Service/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Recommendation service unavailability (NoRequestsDetected at 18:00:08) is a SYMPTOM of the upstream infrastructure failure preventing pod scheduling/restart, not an independent root cause."
+    },
+    {
+      "name": "otel-demo/Service/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend latency and errors are symptoms caused by recommendation service unavailability upstream."
+    },
+    {
+      "name": "otel-demo/Service/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy request errors and latency are downstream symptoms of the recommendation service failure."
+    },
+    {
+      "name": "otel-demo/Service/checkout",
+      "contributing_factor": false,
+      "reasoning": "Checkout latency is a downstream symptom propagated from frontend service due to recommendation unavailability."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "kube-system/Component/kube-scheduler",
+      "target": "otel-demo/Pod/recommendation-*",
+      "condition": "KubeScheduler is DOWN, unable to schedule or reschedule pods",
+      "effect": "Recommendation service pods cannot be scheduled/restarted, causing complete unavailability"
+    },
+    {
+      "source": "kube-system/Component/kube-controller-manager",
+      "target": "otel-demo/Pod/recommendation-*",
+      "condition": "KubeControllerManager is DOWN, unable to manage pod lifecycle",
+      "effect": "Pod recovery and replica management fails, recommendation pods remain down"
+    },
+    {
+      "source": "otel-demo/Service/recommendation",
+      "target": "otel-demo/Service/frontend",
+      "condition": "Recommendation service becomes unavailable (no requests detected), frontend calls to recommendation fail",
+      "effect": "Frontend experiences latency increase and elevated error rates when calling recommendation"
+    },
+    {
+      "source": "otel-demo/Service/frontend",
+      "target": "otel-demo/Service/frontend-proxy",
+      "condition": "Frontend latency propagates upstream, frontend-proxy waits on frontend responses",
+      "effect": "Frontend-proxy experiences request latency and error rate increase"
+    },
+    {
+      "source": "otel-demo/Service/frontend",
+      "target": "otel-demo/Service/checkout",
+      "condition": "Checkout is called by frontend, experiences latency due to frontend delays",
+      "effect": "Checkout service latency spike due to upstream delays"
+    }
+  ],
+  "alerts_explained": []
+}

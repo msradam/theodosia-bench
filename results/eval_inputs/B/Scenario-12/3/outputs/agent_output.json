@@ -1,0 +1,57 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "Root cause: ConfigMap contains two enabled chaos injection feature flags (productCatalogFailure='on' and recommendationCacheFailure='on'). These flags are actively causing failures in downstream services. This is an intentional chaos injection that was introduced and not removed."
+    },
+    {
+      "name": "otel-demo/Deployment/product-catalog",
+      "contributing_factor": false,
+      "reasoning": "Victim of chaos injection. Product-catalog fails because the productCatalogFailure flag in flagd-config is enabled. The failures in product-catalog are a consequence, not an independent cause. Contributing factor is the flagd-config change that enabled the flag."
+    },
+    {
+      "name": "otel-demo/Deployment/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Victim of chaos injection. Recommendation service fails because the recommendationCacheFailure flag in flagd-config is enabled. The failures in recommendation cache are a consequence of the flag setting, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Service/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Surface symptom: frontend-proxy experiences RequestErrorRate alert as a result of downstream failures in product-catalog and recommendation services. This is not a root cause but a victim of the error propagation from flagd-config chaos injection."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/product-catalog",
+      "condition": "productCatalogFailure flag enabled",
+      "effect": "product-catalog service returns errors when flag is evaluated to 'on'"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/recommendation",
+      "condition": "recommendationCacheFailure flag enabled",
+      "effect": "recommendation service cache operations fail when flag is evaluated to 'on'"
+    },
+    {
+      "source": "otel-demo/Deployment/product-catalog",
+      "target": "otel-demo/Service/frontend-proxy",
+      "condition": "product-catalog returns HTTP errors due to chaos flag",
+      "effect": "frontend-proxy receives errors from product-catalog calls (20 req/s), contributing to elevated error rate"
+    },
+    {
+      "source": "otel-demo/Deployment/recommendation",
+      "target": "otel-demo/Service/frontend-proxy",
+      "condition": "recommendation returns errors due to cache failure chaos flag",
+      "effect": "frontend-proxy receives errors from recommendation calls (13 req/s), contributing to elevated error rate"
+    },
+    {
+      "source": "otel-demo/Service/frontend-proxy",
+      "target": "cluster-wide",
+      "condition": "frontend-proxy error rate exceeds threshold",
+      "effect": "RequestErrorRate alert fires on frontend-proxy"
+    }
+  ],
+  "alerts_explained": []
+}

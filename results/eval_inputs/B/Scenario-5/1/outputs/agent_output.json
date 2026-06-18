@@ -1,0 +1,67 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "Feature flags in flagd-config were modified between 17:17:18 and 17:47:32, changing the state of chaos engineering flags. The new state likely activated failure injection (adFailure, cartFailure, emailMemoryLeak flags). This is the root cause that triggered the cascade of failures in dependent services."
+    },
+    {
+      "name": "otel-demo/Service/ad",
+      "contributing_factor": false,
+      "reasoning": "The ad service RequestErrorRate alert fires due to the adFailure flag being set to 'on' in the flagd-config, which is injected via the flagd dependency. The service itself is not the root cause; it is a victim of the flag injection."
+    },
+    {
+      "name": "otel-demo/Service/fraud-detection",
+      "contributing_factor": false,
+      "reasoning": "The fraud-detection service RequestErrorRate alert is a downstream effect of failures propagating from ad service. It is called by frontend and fails due to upstream dependencies."
+    },
+    {
+      "name": "otel-demo/Service/recommendation",
+      "contributing_factor": false,
+      "reasoning": "The recommendation service RequestErrorRate alert cascades from the flag-injected failures in ad. The service calls product-catalog, which may also be impacted."
+    },
+    {
+      "name": "otel-demo/Service/frontend",
+      "contributing_factor": false,
+      "reasoning": "The frontend RequestErrorRate alert fires because it depends on ad, recommendation, fraud-detection, and cart services, all of which are experiencing high error rates due to the flagd-config changes."
+    },
+    {
+      "name": "otel-demo/Service/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "The frontend-proxy RequestErrorRate alert is the first-observed victim (firing at 17:31:58). It acts as a load balancer/gateway that routes traffic to frontend, and the errors propagate back as the frontend experiences failures from its dependent services."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Service/ad",
+      "condition": "flagd feature flag 'adFailure' or 'adHighCpu' or 'adManualGc' or similar chaos flags are set to 'on'",
+      "effect": "ad service starts returning errors or becomes latent; RequestErrorRate increases from ~0% to elevated level"
+    },
+    {
+      "source": "otel-demo/Service/ad",
+      "target": "otel-demo/Service/frontend",
+      "condition": "frontend calls ad service; ad service error rate exceeds threshold",
+      "effect": "frontend experiences elevated error rate as it receives errors from ad"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Service/fraud-detection",
+      "condition": "If fraud-detection or its dependencies are affected by flagd configuration changes (e.g., cartFailure flag)",
+      "effect": "fraud-detection RequestErrorRate fires due to downstream dependency failures"
+    },
+    {
+      "source": "otel-demo/Service/ad",
+      "target": "otel-demo/Service/recommendation",
+      "condition": "recommendation service or its dependencies experience failures triggered by flagd changes",
+      "effect": "recommendation RequestErrorRate fires due to propagated failures"
+    },
+    {
+      "source": "otel-demo/Service/frontend",
+      "target": "otel-demo/Service/frontend-proxy",
+      "condition": "frontend-proxy routes traffic to frontend; frontend has high error rate",
+      "effect": "frontend-proxy RequestErrorRate increases as it observes errors from frontend"
+    }
+  ],
+  "alerts_explained": []
+}

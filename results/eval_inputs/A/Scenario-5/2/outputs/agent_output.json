@@ -1,0 +1,56 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "The flagd-config ConfigMap was modified at 2025-12-15T17:47:32Z to set the 'adFailure' flag's defaultVariant from 'off' to 'on', injecting a failure into the ad service. This is the root cause of the incident."
+    },
+    {
+      "name": "otel-demo/Deployment/ad",
+      "contributing_factor": false,
+      "reasoning": "The ad service fails as a direct consequence of the adFailure flag being enabled in the flagd-config ConfigMap. Its failure is entirely explained by the ConfigMap change; it is not an independent contributing factor."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend experiences request errors because it calls the failing ad service. Its error rate is a symptom of the ad failure, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy experiences request errors because it calls the failing frontend service, which in turn has errors due to the failing ad service. This is a downstream effect of the ad failure."
+    },
+    {
+      "name": "otel-demo/Deployment/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Recommendation service experiences request errors as a downstream consequence of the overall system stress caused by the ad service failure. It is not the root cause."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/ad",
+      "condition": "adFailure flag defaultVariant set to 'on'",
+      "effect": "Ad service becomes unavailable and returns errors on all requests"
+    },
+    {
+      "source": "otel-demo/Deployment/ad",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "Frontend calls ad service which is now failing",
+      "effect": "Frontend request error rate increases as it receives error responses from ad service"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "Frontend-proxy calls frontend which now has elevated error rate",
+      "effect": "Frontend-proxy request error rate increases as errors propagate upstream"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/recommendation",
+      "condition": "System-wide cascading failure due to upstream service failures",
+      "effect": "Recommendation service experiences request errors due to increased latency and load from cascading failures in the call chain"
+    }
+  ],
+  "alerts_explained": []
+}

@@ -1,0 +1,68 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "The flagd-config ConfigMap contains chaos engineering flags with productCatalogFailure and recommendationCacheFailure set to defaultVariant='on', enabling failure injection in product-catalog and recommendation services from deployment start. This is the root cause injecting faults into the system."
+    },
+    {
+      "name": "otel-demo/Deployment/product-catalog",
+      "contributing_factor": false,
+      "reasoning": "Product-catalog service deployment is healthy, but the product-catalog service itself is failing because it respects the productCatalogFailure flag from flagd-config which is enabled. The failure is not due to the deployment itself but due to the chaos flag configuration."
+    },
+    {
+      "name": "otel-demo/Deployment/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Recommendation service deployment is healthy, but the recommendation service itself is failing because it respects the recommendationCacheFailure flag from flagd-config which is enabled. The failure is not due to the deployment itself but due to the chaos flag configuration."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend is healthy but receives errors when calling product-catalog and recommendation services (which are failing due to chaos flags). Frontend propagates these errors upstream to frontend-proxy. This is a victim of the downstream failures, not a root cause."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy is healthy and operating normally, but returns errors to clients because the frontend service returns errors (due to downstream failures). The RequestErrorRate alert on frontend-proxy is a symptom, not a cause. Frontend-proxy is a victim of the upstream failures."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/product-catalog",
+      "condition": "productCatalogFailure flag enabled (defaultVariant='on')",
+      "effect": "product-catalog service returns failures for catalog requests"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/recommendation",
+      "condition": "recommendationCacheFailure flag enabled (defaultVariant='on')",
+      "effect": "recommendation service returns failures for cache/recommendation requests"
+    },
+    {
+      "source": "otel-demo/Deployment/product-catalog",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "frontend calls product-catalog-service which is failing",
+      "effect": "frontend receives errors when calling product-catalog service"
+    },
+    {
+      "source": "otel-demo/Deployment/recommendation",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "frontend calls recommendation-service which is failing",
+      "effect": "frontend receives errors when calling recommendation service"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "frontend-proxy calls frontend which is returning errors from downstream services",
+      "effect": "frontend-proxy receives errors and returns them to clients"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend-proxy",
+      "target": "frontend-proxy RequestErrorRate alert",
+      "condition": "RequestErrorRate threshold exceeded due to errors propagating from downstream",
+      "effect": "Alert fires indicating high error rate on frontend-proxy service"
+    }
+  ],
+  "alerts_explained": []
+}

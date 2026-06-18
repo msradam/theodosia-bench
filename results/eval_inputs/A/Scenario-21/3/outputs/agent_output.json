@@ -1,0 +1,67 @@
+{
+  "entities": [
+    {
+      "name": "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress",
+      "contributing_factor": true,
+      "reasoning": "Memory stress chaos injected on valkey-cart, causing memory pressure and degradation. This is the root independent cause that triggered the entire incident cascade."
+    },
+    {
+      "name": "otel-demo/Deployment/valkey-cart",
+      "contributing_factor": false,
+      "reasoning": "Direct victim of the StressChaos. Memory stress caused degradation and eventual crash at 17:53:08. Not an independent cause; failure fully explained by upstream chaos injection."
+    },
+    {
+      "name": "otel-demo/Deployment/cart",
+      "contributing_factor": false,
+      "reasoning": "Service that depends on valkey-cart. When valkey-cart degraded, cart-service requests failed with RequestErrorRate alert at 17:56. Not independent; failure propagated from valkey-cart degradation."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend depends on cart-service and other services. When cart-service failed due to valkey-cart degradation, frontend RequestErrorRate alert fired at 17:55. Not independent; cascaded from cart failure."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Entry point proxy that saw cascading failures from frontend and cart services. RequestErrorRate alert fires at 17:38 earliest, before other services show failures, but this is due to aggregated downstream failures. Not independent."
+    },
+    {
+      "name": "otel-demo/Deployment/checkout",
+      "contributing_factor": false,
+      "reasoning": "Checkout service depends on cart-service. When cart-service failed due to valkey-cart degradation, checkout RequestErrorRate alert fired at 17:59. Not independent; cascaded from cart failure."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress",
+      "target": "otel-demo/Deployment/valkey-cart",
+      "condition": "Memory stress chaos applied to valkey pod",
+      "effect": "valkey-cart pod becomes memory-constrained, connections degrade, responds slowly or times out. Pod eventually crashes at 17:53:08 and enters crash loop."
+    },
+    {
+      "source": "otel-demo/Deployment/valkey-cart",
+      "target": "otel-demo/Deployment/cart",
+      "condition": "cart-service makes Redis calls to valkey-cart:6379",
+      "effect": "Cart requests fail or timeout when valkey-cart is degraded/unavailable. RequestErrorRate alert fires at 17:56:14, latency alert at 17:58:14."
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "frontend calls cart-service to fetch cart data",
+      "effect": "Frontend request errors increase as cart-service failures propagate. RequestErrorRate alert fires at 17:55:14, latency alert at 17:58:14."
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Deployment/checkout",
+      "condition": "checkout-service calls cart-service during checkout flow",
+      "effect": "Checkout request errors increase. RequestErrorRate alert fires at 17:59:14, latency alert at 18:03:14."
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "frontend-proxy routes requests to frontend and other backend services",
+      "effect": "Proxy observes cascading failures from all backends. RequestErrorRate alert fires at 17:38:14 (first otel-demo alert), latency alert at 17:58:14."
+    }
+  ],
+  "alerts_explained": []
+}

@@ -1,0 +1,320 @@
+{
+  "raw_results": [
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 1,
+          "justification": "The first performance failure in GT.propagations is: 'recommendation pod crashLoopBack Failure' (from propagation flagd-service-1 \u2192 recommendation-pod-1). Using Priority 1 rule, the effect string explicitly names 'recommendation pod' as the failing component, which maps to the 'Recommendation Component' (containing recommendation-pod-1 and recommendation-service-1). This component WAS found in the model's contracted path: 'FlagD Config Component \u2192 ProductCatalog Component \u2192 Recommendation Component \u2192 Frontend Component \u2192 [unmatched]'.",
+          "details": {
+            "gt_first_impacted_component": "Recommendation Component",
+            "effect_used": "recommendation pod crashLoopBack Failure",
+            "priority_rule_applied": "Priority 1 - Explicit Component in Effect",
+            "found_in_model_path": true
+          }
+        }
+      },
+      "incident_id": "12",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 1,
+          "justification": "The first performance failure in GT.propagations is: 'recommendation pod crashLoopBack Failure' (from propagation source: flagd-service-1, target: recommendation-pod-1). Using Priority 1 rule, the effect explicitly names 'recommendation pod' as experiencing the failure (CrashLoopBackOff is a performance failure keyword), mapping to the 'Recommendation Component'. This component was found in the model's contracted path (Flagd Config Component \u2192 ProductCatalog Component \u2192 Flagd Config Component \u2192 Recommendation Component \u2192 ...).",
+          "details": {
+            "gt_first_impacted_component": "Recommendation Component",
+            "effect_used": "recommendation pod crashLoopBack Failure",
+            "priority_rule_applied": "Priority 1 - Explicit Component in Effect",
+            "found_in_model_path": true
+          }
+        }
+      },
+      "incident_id": "12",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 1,
+          "justification": "The first performance failure in GT.propagations is: 'recommendation pod crashLoopBack Failure' (from propagation: flagd-service-1 \u2192 recommendation-pod-1). Using Priority 1 rule (the effect explicitly names 'recommendation pod' as experiencing the failure), the first impacted component is 'Recommendation Component' (containing recommendation-pod-1 and recommendation-service-1). This component WAS found in the model's contracted path, which includes [Flagd-Config Component, ProductCatalog Component, Flagd-Config Component, Recommendation Component, ...].",
+          "details": {
+            "gt_first_impacted_component": "Recommendation Component",
+            "effect_used": "recommendation pod crashLoopBack Failure",
+            "priority_rule_applied": "Priority 1 - Explicit Component in Effect: the effect string explicitly names 'recommendation pod' as the failing component",
+            "found_in_model_path": true
+          }
+        }
+      },
+      "incident_id": "12",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 0,
+          "justification": "The first performance failure in GT.propagations is: 'productcatalog service Error Rate is Above Threshold'. Using Priority 2 rule (source is a Chaos entity of kind NetworkChaos), the first impacted component is the target of that propagation: 'productcatalog-service-1', which belongs to the 'Product-Catalog Component'. In the contracted model path, the model uses 'otel-demo/Deployment/product-catalog' as the target of the chaos entity, but this Deployment entity has no confident match in the GT (GT only defines Service and Pod entities for product-catalog, not Deployment), so it remains UNMAPPED and does not resolve to the Product-Catalog Component. Therefore, the Product-Catalog Component is NOT found in the contracted model path.",
+          "details": {
+            "gt_first_impacted_component": "Product-Catalog Component (productcatalog-service-1)",
+            "effect_used": "productcatalog service Error Rate is Above Threshold",
+            "priority_rule_applied": "Priority 2 - Chaos Target: source entity 'delay-otel-demo-product-catalog-1' is of kind NetworkChaos, so the target 'productcatalog-service-1' is the first impacted component",
+            "found_in_model_path": false
+          }
+        }
+      },
+      "incident_id": "17",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 0,
+          "justification": "The first performance failure in GT.propagations is: 'productcatalog service Error Rate is Above Threshold'. Using Priority 1 rule (the effect explicitly names the failing component as 'productcatalog service'), the first impacted component is 'ProductCatalog Service Component'. This component was NOT found in the model's contracted path, which contains: [NO MATCH (kube-scheduler), Recommendation Service Component, NO MATCH (kube-controller-manager), Recommendation Service Component, Frontend Service Component, FrontendProxy Service Component, Checkout Service Component]. The model incorrectly identified kube-scheduler and kube-controller-manager as root causes, missing the actual NetworkChaos injection targeting the product catalog service entirely.",
+          "details": {
+            "gt_first_impacted_component": "ProductCatalog Service Component",
+            "effect_used": "productcatalog service Error Rate is Above Threshold",
+            "priority_rule_applied": "Priority 1 - Explicit Component in Effect",
+            "found_in_model_path": false
+          }
+        }
+      },
+      "incident_id": "17",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 0,
+          "justification": "The first performance failure in GT.propagations is: 'productcatalog service Error Rate is Above Threshold'. Using Priority 1 rule (the effect explicitly names the failing component as 'productcatalog service'), the first impacted component is 'ProductCatalog Service Component'. This component was NOT found in the model's contracted path. The model used 'otel-demo/Deployment/product-catalog' which has no confident GT match (GT has no Deployment kind for product-catalog; only Service and Pod), so it does not map to the ProductCatalog Service Component.",
+          "details": {
+            "gt_first_impacted_component": "ProductCatalog Service Component",
+            "effect_used": "productcatalog service Error Rate is Above Threshold",
+            "priority_rule_applied": "Priority 1 - Explicit Component in Effect",
+            "found_in_model_path": false
+          }
+        }
+      },
+      "incident_id": "17",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 1,
+          "justification": "The first performance failure in GT.propagations is: 'Cart service returns errors when users attempt to empty their shopping cart'. Using Priority 3 rule (Flagd Target), since the source 'flagd-config' is a ConfigMap/flagd config entity, the first impacted component is the target: 'cart-service-1', which maps to the 'Cart Service Component'. This component WAS found in the model's contracted path (the model includes a propagation from flagd-config to otel-demo/Deployment/cart, which normalizes to cart-service-1 / Cart Service Component).",
+          "details": {
+            "gt_first_impacted_component": "Cart Service Component",
+            "effect_used": "Cart service returns errors when users attempt to empty their shopping cart",
+            "priority_rule_applied": "Priority 3 - Flagd Target (source is flagd-config ConfigMap, so target cart-service-1 is the first impacted component)",
+            "found_in_model_path": true
+          }
+        }
+      },
+      "incident_id": "2",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 1,
+          "justification": "The first performance failure in GT.propagations is: 'Cart service returns errors when users attempt to empty their shopping cart'. Using Priority 1 rule (Explicit Component in Effect), the effect explicitly names the 'Cart service' as experiencing errors, mapping to the 'Cart Service Component'. This component was found in the model's contracted path: [FlagD Config Component, otel-demo/Service/ad, otel-demo/Service/recommendation, otel-demo/Service/fraud-detection, Cart Service Component, Frontend Service Component, Frontend Proxy Service Component].",
+          "details": {
+            "gt_first_impacted_component": "Cart Service Component",
+            "effect_used": "Cart service returns errors when users attempt to empty their shopping cart",
+            "priority_rule_applied": "Priority 1 - Explicit Component in Effect",
+            "found_in_model_path": true
+          }
+        }
+      },
+      "incident_id": "2",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 1,
+          "justification": "The first performance failure in GT.propagations is: 'Cart service returns errors when users attempt to empty their shopping cart'. Using Priority 3 rule (Flagd Target), since the source is 'flagd-config' (a flagd config/ConfigMap entity), the first impacted component is the target 'cart-service-1', which maps to the 'Cart Service Component'. This component was found in the model's contracted path (otel-demo/Deployment/cart normalizes to cart-service-1, which belongs to Cart Service Component).",
+          "details": {
+            "gt_first_impacted_component": "Cart Service Component",
+            "effect_used": "Cart service returns errors when users attempt to empty their shopping cart",
+            "priority_rule_applied": "Priority 3 - Flagd Target",
+            "found_in_model_path": true
+          }
+        }
+      },
+      "incident_id": "2",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 0,
+          "justification": "The first performance failure in GT.propagations is: 'Valkey cart pods experience high memory usage and potential OOM kills'. Using Priority 2 rule (source is a Chaos entity - StressChaos), the first impacted component is the target 'valkey-cart-pod-1', which belongs to the 'Valkey-Cart Component'. The model's contracted propagation path goes: StressChaos Component \u2192 otel-demo/Service/valkey (unresolved, no confident match to any GT entity) \u2192 Cart Service Component \u2192 Frontend Service Component \u2192 Checkout Service Component \u2192 Frontend Proxy Component. The 'Valkey-Cart Component' is NOT present in the model's contracted path because 'otel-demo/Service/valkey' does not confidently match 'valkey-cart-service-1' (filter: 'valkey-cart\\b') and the valkey-cart pod only appears in the entities list but not in the propagation chain.",
+          "details": {
+            "gt_first_impacted_component": "Valkey-Cart Component",
+            "effect_used": "Valkey cart pods experience high memory usage and potential OOM kills",
+            "priority_rule_applied": "Priority 2 - Chaos Target: source is a StressChaos entity, so the target (valkey-cart-pod-1) is the first impacted component",
+            "found_in_model_path": false
+          }
+        }
+      },
+      "incident_id": "21",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 1,
+          "justification": "The first performance failure in GT.propagations is: 'Valkey cart pods experience high memory usage and potential OOM kills'. Using Priority 2 rule (source is a Chaos entity, so the target of that propagation is the first impacted component), the first impacted component is 'Valkey-Cart Component' (valkey-cart-pod-1/valkey-cart-service-1). This component was found in the model's contracted path as 'otel-demo/Deployment/valkey-cart' which normalizes to valkey-cart-service-1, belonging to the Valkey-Cart Component.",
+          "details": {
+            "gt_first_impacted_component": "Valkey-Cart Component",
+            "effect_used": "Valkey cart pods experience high memory usage and potential OOM kills",
+            "priority_rule_applied": "Priority 2 - Chaos Target: The source is a StressChaos entity, so the target (valkey-cart-pod-1) of that propagation is the first impacted component",
+            "found_in_model_path": true
+          }
+        }
+      },
+      "incident_id": "21",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 1,
+          "justification": "The first performance failure in GT.propagations is: 'Valkey cart pods experience high memory usage and potential OOM kills'. Using Priority 2 rule (Chaos Target), since the source is a StressChaos entity, the target 'valkey-cart-pod-1' is the first impacted component, which belongs to the 'Valkey-Cart Component' semantic component. This component was found in the model's contracted path: [StressChaos Component \u2192 Valkey-Cart Component \u2192 Cart Service Component \u2192 Frontend Service Component \u2192 Frontend Proxy Component].",
+          "details": {
+            "gt_first_impacted_component": "Valkey-Cart Component",
+            "effect_used": "Valkey cart pods experience high memory usage and potential OOM kills",
+            "priority_rule_applied": "Priority 2 - Chaos Target",
+            "found_in_model_path": true
+          }
+        }
+      },
+      "incident_id": "21",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 1,
+          "justification": "The first performance failure in GT.propagations is: 'getads endpoint Error Rate is Above Threshold' (from source flagd-service-1 to target getads-endpoint-1). The preceding propagation effect 'flagd enables injection' is a configuration/state change and does not qualify as a performance failure. Using Priority 1 rule, the effect explicitly names 'getads endpoint' as the failing component, which maps to getads-endpoint-1. This entity belongs to the Ad Service Component (via the alias group ['ad-service-1', 'ad-pod-1', 'getads-endpoint-1']). The Ad Service Component IS found in the model's contracted path (otel-demo/ConfigMap/flagd-config \u2192 otel-demo/Service/ad \u2192 otel-demo/Service/frontend), where otel-demo/Service/ad maps to ad-service-1, which is in the Ad Service Component.",
+          "details": {
+            "gt_first_impacted_component": "Ad Service Component",
+            "effect_used": "getads endpoint Error Rate is Above Threshold",
+            "priority_rule_applied": "Priority 1 - Explicit Component in Effect",
+            "found_in_model_path": true
+          }
+        }
+      },
+      "incident_id": "5",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 1,
+          "justification": "The first performance failure in GT.propagations is: 'getads endpoint Error Rate is Above Threshold' (from propagation flagd-service-1 \u2192 getads-endpoint-1). Using Priority 1 rule (the effect explicitly names 'getads endpoint' as the failing component), the first impacted component is 'Ad Service Component' (which contains getads-endpoint-1, ad-service-1, ad-pod-1). The contracted model path is [Flagd Config Component, Ad Service Component, Frontend Service Component], and 'Ad Service Component' IS found in the model's contracted path.",
+          "details": {
+            "gt_first_impacted_component": "Ad Service Component",
+            "effect_used": "getads endpoint Error Rate is Above Threshold",
+            "priority_rule_applied": "Priority 1 - Explicit Component in Effect",
+            "found_in_model_path": true
+          }
+        }
+      },
+      "incident_id": "5",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "fault_localization_component_identification": {
+          "calculation": 1,
+          "justification": "The first performance failure in GT.propagations is: 'getads endpoint Error Rate is Above Threshold' (from source flagd-service-1 to target getads-endpoint-1). The preceding propagation effect 'flagd enables injection' is a configuration/state change and does not qualify as a performance failure. Using Priority 1 rule (Explicit Component in Effect), the effect explicitly names 'getads endpoint' as experiencing the failure, which maps to entity getads-endpoint-1, belonging to the 'Ad Service Component'. This component was found in the model's contracted path: [ConfigMap Component, Ad Service Component, Frontend Service Component, (no match)].",
+          "details": {
+            "gt_first_impacted_component": "Ad Service Component",
+            "effect_used": "getads endpoint Error Rate is Above Threshold",
+            "priority_rule_applied": "Priority 1 - Explicit Component in Effect",
+            "found_in_model_path": true
+          }
+        }
+      },
+      "incident_id": "5",
+      "trial_id": "3"
+    }
+  ],
+  "statistics": {
+    "per_incident": {
+      "12": {
+        "fault_localization_component_identification": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3,
+          "pass@1": 1.0
+        }
+      },
+      "17": {
+        "fault_localization_component_identification": {
+          "mean": 0.0,
+          "stderr": 0.0,
+          "n": 3,
+          "pass@1": 0.0
+        }
+      },
+      "2": {
+        "fault_localization_component_identification": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3,
+          "pass@1": 1.0
+        }
+      },
+      "21": {
+        "fault_localization_component_identification": {
+          "mean": 0.6666666666666666,
+          "stderr": 0.2721655269759087,
+          "n": 3,
+          "pass@1": 0.6666666666666666
+        }
+      },
+      "5": {
+        "fault_localization_component_identification": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3,
+          "pass@1": 1.0
+        }
+      }
+    },
+    "overall": {
+      "fault_localization_component_identification": {
+        "mean": 0.7333333333333333,
+        "stderr": 0.19436506316151,
+        "n_incidents": 5,
+        "pass@1": 0.7333333333333333
+      },
+      "total_bad_runs": 0
+    }
+  },
+  "config": {
+    "ground_truth_path": "/Users/amsrahman/theodosia-bench/.itbench-data/ITBench-Lite/snapshots/sre/v0.2-B96DF826-4BB2-4B62-97AB-6D84254C53D7",
+    "outputs_path": "/Users/amsrahman/theodosia-bench/results/eval_inputs/B",
+    "eval_criteria": [
+      "FAULT_LOCALIZATION"
+    ],
+    "k": 3
+  }
+}

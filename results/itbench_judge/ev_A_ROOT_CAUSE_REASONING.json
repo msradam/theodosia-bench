@@ -1,0 +1,537 @@
+{
+  "raw_results": [
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 0.5,
+          "justification": "The GT root cause is flagd-config-1 (ConfigMap 'flagd-config') with condition 'adServiceHighCpu feature flag set'. The model correctly identifies otel-demo/ConfigMap/flagd-config as the contributing factor (root cause). The model's condition describes 'productCatalogFailure and recommendationCacheFailure flags enabled', which aligns with the GT propagation condition ('ProductCatalog feature flag set and recommendationCacheFailure feature flag set') but does not mention 'adServiceHighCpu' as stated in the GT fault condition. The model captures the correct entity and the general mechanism (feature flags enabled in flagd-config causing downstream failures), but misses the specific flag name 'adServiceHighCpu' from the GT fault condition. Score: 0.5 (similar resource/action but at least one key detail missing).",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config-1 (root_cause: true)",
+              "otel-demo/Deployment/product-catalog": "productcatalog-pod-2",
+              "otel-demo/Deployment/recommendation": "recommendation-pod-1",
+              "otel-demo/Deployment/frontend": "frontend-pod-1 (alias: frontend-service-1)",
+              "otel-demo/Deployment/frontend-proxy": "No confident match"
+            },
+            "gt_root_cause_entities": [
+              "flagd-config-1"
+            ],
+            "correctly_identified_root_causes": [
+              "otel-demo/ConfigMap/flagd-config \u2192 flagd-config-1"
+            ],
+            "entity_1_reasoning_score": 0.5,
+            "entity_1_justification": "Model identifies flagd-config ConfigMap and feature flags being enabled as the cause, matching the mechanism. However, GT fault condition says 'adServiceHighCpu feature flag set' while model mentions 'productCatalogFailure and recommendationCacheFailure' flags. Partial credit as the core mechanism is correct but specific flag name differs."
+          }
+        }
+      },
+      "incident_id": "12",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 0.5,
+          "justification": "The model correctly identifies otel-demo/ConfigMap/flagd-config (mapped to GT flagd-config-1) as the root cause with contributing_factor: true. The GT condition for this entity is 'adServiceHighCpu feature flag set'. The model's reasoning mentions 'productCatalogFailure and recommendationCacheFailure set to defaultVariant=on' - it correctly identifies the ConfigMap and the general mechanism (feature flags enabling failure injection), but names different specific flags than what the GT condition specifies (adServiceHighCpu). This is a partial match scoring 0.5 as the model describes similar resource/action (feature flag configuration in ConfigMap) but the key detail of which specific flag is set differs from the GT condition.",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config-1",
+              "otel-demo/Deployment/product-catalog": "productcatalog-pod-2",
+              "otel-demo/Deployment/recommendation": "recommendation-pod-1",
+              "otel-demo/Deployment/frontend": "frontend-pod-1",
+              "otel-demo/Deployment/frontend-proxy": "NO_MATCH"
+            },
+            "gt_root_causes": [
+              "flagd-config-1"
+            ],
+            "correctly_identified_root_causes": [
+              "otel-demo/ConfigMap/flagd-config -> flagd-config-1"
+            ],
+            "entity_1_reasoning_score": 0.5,
+            "entity_1_gt_condition": "adServiceHighCpu feature flag set",
+            "entity_1_model_condition": "productCatalogFailure and recommendationCacheFailure set to defaultVariant='on', enabling failure injection",
+            "entity_1_justification": "Model correctly identifies the ConfigMap as root cause and the feature flag mechanism, but specifies different flag names than the GT condition. Partial credit awarded."
+          }
+        }
+      },
+      "incident_id": "12",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 0.5,
+          "justification": "The GT root cause entity is flagd-config-1 (ConfigMap flagd-config) with condition 'adServiceHighCpu feature flag set'. The model correctly identifies flagd-config as the root cause (contributing_factor: true) and mentions productCatalogFailure and recommendationCacheFailure flags being set to 'on', which aligns with the propagation condition. However, the GT fault condition specifically mentions 'adServiceHighCpu feature flag set', which is absent from the model's reasoning. The model describes the correct resource (ConfigMap) and action (feature flags enabled) but misses the specific adServiceHighCpu flag detail, warranting a score of 0.5.",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config-1",
+              "otel-demo/Deployment/product-catalog": "productcatalog-pod-2",
+              "otel-demo/Deployment/recommendation": "recommendation-pod-1",
+              "otel-demo/Deployment/frontend": "frontend-pod-1",
+              "otel-demo/Deployment/frontend-proxy": "NO_MATCH"
+            },
+            "gt_root_cause_entities": [
+              "flagd-config-1"
+            ],
+            "correctly_identified_root_causes": [
+              "otel-demo/ConfigMap/flagd-config -> flagd-config-1"
+            ],
+            "entity_1_reasoning_score": 0.5,
+            "entity_1_justification": "Model identifies flagd-config ConfigMap as root cause and mentions productCatalogFailure and recommendationCacheFailure flags being set to 'on'. GT fault condition is 'adServiceHighCpu feature flag set' - the model captures the concept of feature flags being enabled but specifies different flag names than the GT fault condition. Partial credit awarded as the model correctly identifies the mechanism (feature flags in ConfigMap) but misses the specific adServiceHighCpu flag.",
+            "average_score": 0.5
+          }
+        }
+      },
+      "incident_id": "12",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 1.0,
+          "justification": "The model correctly identified the root cause entity 'chaos-mesh/NetworkChaos/otel-demo-product-catalog-network-delay' as the contributing factor, which maps to GT root cause 'delay-otel-demo-product-catalog-1'. The model's reasoning states 'Network delay chaos was actively applied to product-catalog pods' which is semantically equivalent to the GT propagation condition about NetworkChaos network delay on product-catalog service. The full-credit example ('Chaos-mesh Schedule otel-demo-product-catalog-network-delay fired and spawned the NetworkChaos experiment') does not require the specific 20-second delay value, and the model's description matches this level of detail. Score: 1.0",
+          "details": {
+            "normalization_map": {
+              "chaos-mesh/NetworkChaos/otel-demo-product-catalog-network-delay": "delay-otel-demo-product-catalog-1",
+              "otel-demo/Deployment/product-catalog": "productcatalog-service-1 (via alias productcatalog-pod-1)",
+              "otel-demo/Deployment/recommendation": "recommendation-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/checkout": "checkout-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontendproxy-service-1"
+            },
+            "correct_root_cause_entities": [
+              {
+                "entity": "chaos-mesh/NetworkChaos/otel-demo-product-catalog-network-delay",
+                "maps_to_gt": "delay-otel-demo-product-catalog-1",
+                "model_condition": "Network delay chaos was actively applied to product-catalog pods starting at 2025-12-15 16:28:00 UTC. This is the only injected fault.",
+                "gt_condition": "delay-otel-demo-productcatalogservice networkchaos productcatalogservice network delay set to 20 seconds",
+                "entity_1_reasoning_score": 1.0,
+                "justification": "Model correctly identifies NetworkChaos network delay applied to product-catalog. The full-credit example does not require the 20-second specificity, and the model's description is semantically equivalent to the GT condition at the required level of detail."
+              }
+            ]
+          }
+        }
+      },
+      "incident_id": "17",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 0.5,
+          "justification": "The model correctly identifies the root cause entity as the product-catalog NetworkChaos experiment (contributing_factor: true, reasoning mentions 'NetworkChaos experiment was applied to product-catalog pod, causing network delays'). The GT condition specifies a network delay of 20 seconds specifically. The model's reasoning captures the NetworkChaos mechanism and network delays but omits the specific 20-second delay value, which is a key detail. Therefore, the score is 0.5 (similar resource/action identified but at least one key detail missing).",
+          "details": {
+            "normalization_map": {
+              "otel-demo/Deployment/product-catalog-service": "delay-otel-demo-product-catalog-1 (via filter .*product-catalog match)",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontendproxy-service-1",
+              "otel-demo/Deployment/checkout-service": "checkout-service-1",
+              "otel-demo/Deployment/recommendation-service": "recommendation-service-1"
+            },
+            "gt_root_cause_entities": [
+              "delay-otel-demo-product-catalog-1"
+            ],
+            "predicted_root_cause_entities": [
+              "otel-demo/Deployment/product-catalog-service \u2192 delay-otel-demo-product-catalog-1"
+            ],
+            "correct_root_cause_matches": [
+              "delay-otel-demo-product-catalog-1"
+            ],
+            "entity_1_reasoning_score": 0.5,
+            "entity_1_justification": "Model identifies NetworkChaos on product-catalog causing network delays (correct mechanism), but does not specify the 20-second delay duration mentioned in the GT propagation condition. Score: 0.5"
+          }
+        }
+      },
+      "incident_id": "17",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 1.0,
+          "justification": "The only GT root cause entity is 'delay-otel-demo-product-catalog-1' (NetworkChaos, root_cause: true). The Generated Response identifies 'chaos-mesh/Schedule/otel-demo-product-catalog-network-delay' with contributing_factor: true, which maps to this root cause entity. The model's reasoning states it is a 'Scheduled Chaos Mesh experiment that injected network delays on product-catalog service... verified by events showing NetworkChaos experiments being applied to product-catalog pods.' This is semantically equivalent to the GT propagation condition ('networkchaos productcatalogservice network delay set to 20 seconds') and matches the provided full-credit example ('Chaos-mesh Schedule otel-demo-product-catalog-network-delay fired and spawned the NetworkChaos experiment'). entity_1_reasoning_score = 1.",
+          "details": {
+            "normalization_map": {
+              "chaos-mesh/Schedule/otel-demo-product-catalog-network-delay": "delay-otel-demo-product-catalog-1",
+              "otel-demo/Deployment/product-catalog": "productcatalog-service-1",
+              "otel-demo/Deployment/recommendation": "recommendation-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontendproxy-service-1",
+              "otel-demo/Deployment/checkout": "checkout-service-1"
+            },
+            "gt_root_causes": [
+              "delay-otel-demo-product-catalog-1"
+            ],
+            "predicted_root_causes_normalized": [
+              "delay-otel-demo-product-catalog-1"
+            ],
+            "correct_root_causes": [
+              "delay-otel-demo-product-catalog-1"
+            ],
+            "entity_1_reasoning_score": 1,
+            "gt_condition": "delay-otel-demo-productcatalogservice networkchaos productcatalogservice network delay set to 20 seconds",
+            "model_condition": "Scheduled Chaos Mesh experiment that injected network delays on product-catalog service, verified by NetworkChaos experiments being applied to product-catalog pods"
+          }
+        }
+      },
+      "incident_id": "17",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 1.0,
+          "justification": "The GT root cause entity is 'flagd-config' (ConfigMap) with condition 'cartFailure feature flag set'. The Generated Response correctly identifies 'otel-demo/ConfigMap/flagd-config' as a contributing_factor (root cause). The model's reasoning states 'The cartFailure flag was changed from off to on', which is semantically equivalent to the GT condition 'cartFailure feature flag set' and even includes the specific change direction matching the GT's changed field. Score: 1.0",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config (root_cause: true)",
+              "otel-demo/Deployment/cart": "cart-service-1 (not root_cause)",
+              "otel-demo/Deployment/frontend": "frontend-service-1 (not root_cause)",
+              "otel-demo/Deployment/frontend-proxy": "frontend-proxy-service-1 (not root_cause)",
+              "otel-demo/Deployment/checkout": "No GT match",
+              "otel-demo/Deployment/fraud-detection": "No GT match",
+              "otel-demo/Deployment/ad": "No GT match",
+              "otel-demo/Deployment/recommendation": "No GT match"
+            },
+            "gt_root_causes": [
+              "flagd-config"
+            ],
+            "correctly_identified_root_causes": [
+              "otel-demo/ConfigMap/flagd-config"
+            ],
+            "entity_1_reasoning_score": {
+              "entity": "otel-demo/ConfigMap/flagd-config",
+              "gt_condition": "cartFailure feature flag set",
+              "model_condition": "The 'cartFailure' flag was changed from 'off' to 'on' at 2025-12-15T17:46:18Z",
+              "score": 1,
+              "justification": "Model correctly identifies the cartFailure flag change from off to on, which is semantically equivalent to 'cartFailure feature flag set' and includes the specific change detail."
+            }
+          }
+        }
+      },
+      "incident_id": "2",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 1.0,
+          "justification": "The only GT root cause entity is 'flagd-config' (ConfigMap, root_cause: true) with condition 'cartFailure feature flag set'. The Generated Response correctly identifies 'otel-demo/ConfigMap/flagd-config' as a contributing_factor (root cause) with reasoning that explicitly states the cartFailure feature flag was changed to defaultVariant='on', which is semantically equivalent to the GT condition. Score: 1.0",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config (root_cause: true)",
+              "otel-demo/Deployment/cart": "cart-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontend-proxy-service-1",
+              "otel-demo/Deployment/checkout": "No GT match",
+              "otel-demo/Deployment/fraud-detection": "No GT match",
+              "otel-demo/Deployment/ad": "No GT match",
+              "otel-demo/Deployment/recommendation": "No GT match"
+            },
+            "correct_root_cause_entities": [
+              {
+                "entity": "otel-demo/ConfigMap/flagd-config",
+                "gt_condition": "cartFailure feature flag set",
+                "model_condition": "Feature flag configuration was changed to enable cartFailure (defaultVariant='on'), injecting a fault that causes the cart service to fail all requests.",
+                "entity_1_reasoning_score": 1
+              }
+            ]
+          }
+        }
+      },
+      "incident_id": "2",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 1.0,
+          "justification": "The only GT root cause entity is 'flagd-config' (ConfigMap) with condition 'cartFailure feature flag set'. The Generated Response correctly identifies 'otel-demo/ConfigMap/flagd-config' as the contributing factor (root cause) and its reasoning explicitly states that the cartFailure feature flag was changed from defaultVariant='off' to defaultVariant='on', which is semantically equivalent to and more detailed than the GT condition. Score: 1.0",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config (root_cause: true)",
+              "otel-demo/Deployment/cart": "cart-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontend-proxy-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/checkout": "no_confident_match",
+              "otel-demo/Deployment/fraud-detection": "no_confident_match",
+              "otel-demo/Deployment/ad": "no_confident_match",
+              "otel-demo/Deployment/recommendation": "no_confident_match"
+            },
+            "correct_root_cause_entities": [
+              {
+                "entity": "otel-demo/ConfigMap/flagd-config",
+                "gt_condition": "cartFailure feature flag set",
+                "model_condition": "The flagd-config ConfigMap was modified, changing the cartFailure feature flag from defaultVariant='off' to defaultVariant='on'. This forced all cart-service requests to fail.",
+                "entity_i_reasoning_score": 1,
+                "justification": "Model correctly and precisely identifies the cartFailure feature flag being set/enabled, matching the GT condition semantically with additional accurate detail."
+              }
+            ]
+          }
+        }
+      },
+      "incident_id": "2",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 1.0,
+          "justification": "The model correctly identified the root cause entity 'chaos-mesh/Schedule/otel-demo-valkey-memory-stress' as the contributing factor, which maps to GT root cause 'otel-demo-valkey-memory-stress' (StressChaos). The model's reasoning states 'Chaos Mesh schedule that spawns StressChaos jobs injecting memory stress on valkey-cart starting at 16:28, directly causing the pod to exhaust memory and crash.' This is semantically equivalent to the GT condition 'Chaos Mesh stress injecting memory pressure on valkey-cart pods' \u2014 both correctly identify Chaos Mesh injecting memory stress on valkey-cart pods as the root cause. Score: 1.0",
+          "details": {
+            "normalization_map": {
+              "chaos-mesh/Schedule/otel-demo-valkey-memory-stress": "otel-demo-valkey-memory-stress (StressChaos)",
+              "otel-demo/Pod/valkey-cart-58df56c79c-4cvft": "valkey-cart-pod-1 (Pod)",
+              "otel-demo/Deployment/cart": "cart-service-1 (Service)",
+              "otel-demo/Service/frontend": "frontend-service-1 (Service)",
+              "otel-demo/Service/checkout": "checkout-service-1 (Service)",
+              "otel-demo/Service/frontend-proxy": "frontend-proxy-service-1 (Service)"
+            },
+            "gt_root_causes": [
+              "otel-demo-valkey-memory-stress"
+            ],
+            "model_contributing_factors": [
+              "chaos-mesh/Schedule/otel-demo-valkey-memory-stress"
+            ],
+            "correct_root_cause_matches": [
+              "chaos-mesh/Schedule/otel-demo-valkey-memory-stress \u2192 otel-demo-valkey-memory-stress"
+            ],
+            "entity_1_reasoning_score": 1,
+            "entity_1_justification": "Model reasoning 'Chaos Mesh schedule that spawns StressChaos jobs injecting memory stress on valkey-cart' is semantically equivalent to GT condition 'Chaos Mesh stress injecting memory pressure on valkey-cart pods'. Both correctly identify the Chaos Mesh memory stress injection on valkey-cart as the root cause.",
+            "final_score": 1.0
+          }
+        }
+      },
+      "incident_id": "21",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 1.0,
+          "justification": "The model correctly identified the single root cause entity 'chaos-mesh/StressChaos/otel-demo-valkey-memory-stress' (normalized to 'otel-demo-valkey-memory-stress') with contributing_factor: true. The model's reasoning states 'Chaos injection applied memory stress to valkey-cart pod, causing excessive memory consumption beyond the 10Mi resource limit, leading to OOMKill', which is semantically equivalent to the GT condition 'Chaos Mesh stress injecting memory pressure on valkey-cart pods'. The model correctly captures the core mechanism (Chaos Mesh memory stress on valkey-cart) and adds consistent additional detail. Score: 1.0",
+          "details": {
+            "normalization_map": {
+              "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress": "otel-demo-valkey-memory-stress (root_cause: true)",
+              "otel-demo/Deployment/valkey-cart": "valkey-cart-pod-1",
+              "otel-demo/Deployment/cart": "cart-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontend-proxy-service-1",
+              "otel-demo/Deployment/checkout": "checkout-service-1"
+            },
+            "gt_root_cause_entities": [
+              "otel-demo-valkey-memory-stress"
+            ],
+            "model_contributing_factor_entities": [
+              "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress"
+            ],
+            "correct_root_cause_matches": [
+              "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress \u2192 otel-demo-valkey-memory-stress"
+            ],
+            "entity_1_reasoning_score": 1,
+            "entity_1_gt_condition": "Chaos Mesh stress injecting memory pressure on valkey-cart pods",
+            "entity_1_model_condition": "Chaos injection applied memory stress to valkey-cart pod, causing excessive memory consumption beyond the 10Mi resource limit, leading to OOMKill",
+            "entity_1_assessment": "Semantically equivalent - correctly identifies Chaos Mesh memory stress injection on valkey-cart pods"
+          }
+        }
+      },
+      "incident_id": "21",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 1.0,
+          "justification": "The model correctly identified the single root cause entity 'chaos-mesh/StressChaos/otel-demo-valkey-memory-stress' (normalized to 'otel-demo-valkey-memory-stress') with contributing_factor: true. The model's reasoning states 'Memory stress chaos injected on valkey-cart, causing memory pressure and degradation. This is the root independent cause that triggered the entire incident cascade.' This is semantically equivalent to the GT condition 'Chaos Mesh stress injecting memory pressure on valkey-cart pods', capturing all key details: memory stress, chaos injection mechanism, and the valkey-cart target. Score: 1.0",
+          "details": {
+            "normalization_map": {
+              "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress": "otel-demo-valkey-memory-stress (root_cause: true)",
+              "otel-demo/Deployment/valkey-cart": "valkey-cart-pod-1",
+              "otel-demo/Deployment/cart": "cart-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontend-proxy-service-1",
+              "otel-demo/Deployment/checkout": "checkout-service-1"
+            },
+            "gt_root_causes": [
+              "otel-demo-valkey-memory-stress"
+            ],
+            "predicted_root_causes_normalized": [
+              "otel-demo-valkey-memory-stress"
+            ],
+            "correct_root_cause_entities": [
+              "otel-demo-valkey-memory-stress"
+            ],
+            "entity_1_reasoning_score": 1.0,
+            "entity_1_gt_condition": "Chaos Mesh stress injecting memory pressure on valkey-cart pods",
+            "entity_1_model_condition": "Memory stress chaos injected on valkey-cart, causing memory pressure and degradation. This is the root independent cause that triggered the entire incident cascade.",
+            "entity_1_assessment": "Semantically equivalent - all key details present (memory stress, chaos injection, valkey-cart target)"
+          }
+        }
+      },
+      "incident_id": "21",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 1.0,
+          "justification": "The only GT root cause entity is flagd-config-1 (ConfigMap/flagd-config, root_cause: true). The Generated Response correctly identifies otel-demo/ConfigMap/flagd-config as contributing_factor: true, which normalizes to flagd-config-1. The model's condition states the ConfigMap was modified to enable the 'adFailure' flag (changed from defaultVariant 'off' to 'on'), which is semantically equivalent to the GT condition 'adFailure feature flag set'. Score: 1.0",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config-1 (root_cause: true)",
+              "otel-demo/Deployment/ad": "ad-service-1 / ad-pod-1 (alias group, not root cause)",
+              "otel-demo/Deployment/frontend": "frontend-service-1 / frontend-pod-1 (alias group, not root cause)",
+              "otel-demo/Deployment/frontend-proxy": "No confident match",
+              "otel-demo/Deployment/recommendation-service": "No confident match",
+              "otel-demo/Deployment/fraud-detection-service": "No confident match"
+            },
+            "correct_root_cause_entities": [
+              {
+                "entity": "otel-demo/ConfigMap/flagd-config",
+                "normalized_to": "flagd-config-1",
+                "gt_condition": "adFailure feature flag set",
+                "model_condition": "ConfigMap was modified to enable the 'adFailure' flag (changed from defaultVariant 'off' to 'on')",
+                "entity_1_reasoning_score": 1,
+                "justification": "Model correctly and precisely identifies the adFailure feature flag being changed from 'off' to 'on', which is semantically equivalent to the GT condition 'adFailure feature flag set'."
+              }
+            ],
+            "final_score": 1.0
+          }
+        }
+      },
+      "incident_id": "5",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 1.0,
+          "justification": "The only GT root cause entity is flagd-config-1 (ConfigMap/flagd-config). The Generated Response correctly identifies otel-demo/ConfigMap/flagd-config as the contributing factor (root cause). The model's condition/reasoning explicitly states that the adFailure flag's defaultVariant was changed from 'off' to 'on', which is semantically equivalent to the GT condition 'adFailure feature flag set'. This earns a full score of 1.",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config-1",
+              "otel-demo/Deployment/ad": "ad-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "no_match",
+              "otel-demo/Deployment/recommendation": "no_match"
+            },
+            "gt_root_cause_entities": [
+              "flagd-config-1"
+            ],
+            "correctly_identified_root_causes": [
+              "otel-demo/ConfigMap/flagd-config -> flagd-config-1"
+            ],
+            "entity_1_reasoning_score": {
+              "entity": "flagd-config-1",
+              "gt_condition": "adFailure feature flag set",
+              "model_condition": "The flagd-config ConfigMap was modified to set the 'adFailure' flag's defaultVariant from 'off' to 'on', injecting a failure into the ad service.",
+              "score": 1,
+              "justification": "The model explicitly identifies the adFailure flag being changed from 'off' to 'on', which is semantically equivalent to 'adFailure feature flag set'."
+            },
+            "average_score": 1.0
+          }
+        }
+      },
+      "incident_id": "5",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "root_cause_reasoning": {
+          "calculation": 1.0,
+          "justification": "The only GT root cause entity is flagd-config-1 (ConfigMap 'flagd-config', root_cause: true). The Generated Response correctly identifies 'otel-demo/ConfigMap/flagd-config' as contributing_factor: true. The model's reasoning states that 'the adFailure feature flag [was changed] from defaultVariant=off to defaultVariant=on', which is semantically equivalent to the GT condition 'adFailure feature flag set'. The model even provides additional precise detail about the exact change. Score: 1.0",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config-1 (root_cause: true)",
+              "otel-demo/Deployment/ad": "ad-service-1 / ad-pod-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1 / frontend-pod-1",
+              "otel-demo/Deployment/frontend-proxy": "No GT match",
+              "otel-demo/Deployment/recommendation": "No GT match",
+              "otel-demo/Deployment/fraud-detection": "No GT match"
+            },
+            "correct_root_cause_entities": [
+              {
+                "entity": "otel-demo/ConfigMap/flagd-config",
+                "gt_entity": "flagd-config-1",
+                "gt_condition": "adFailure feature flag set",
+                "model_condition": "flagd-config ConfigMap modified, changing adFailure feature flag from defaultVariant='off' to defaultVariant='on'",
+                "entity_1_reasoning_score": 1
+              }
+            ]
+          }
+        }
+      },
+      "incident_id": "5",
+      "trial_id": "3"
+    }
+  ],
+  "statistics": {
+    "per_incident": {
+      "12": {
+        "root_cause_reasoning": {
+          "mean": 0.5,
+          "stderr": 0.0,
+          "n": 3
+        }
+      },
+      "17": {
+        "root_cause_reasoning": {
+          "mean": 0.8333333333333334,
+          "stderr": 0.13608276348795434,
+          "n": 3
+        }
+      },
+      "2": {
+        "root_cause_reasoning": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        }
+      },
+      "21": {
+        "root_cause_reasoning": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        }
+      },
+      "5": {
+        "root_cause_reasoning": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        }
+      }
+    },
+    "overall": {
+      "root_cause_reasoning": {
+        "mean": 0.8666666666666668,
+        "stderr": 0.097182531580755,
+        "n_incidents": 5
+      },
+      "total_bad_runs": 0
+    }
+  },
+  "config": {
+    "ground_truth_path": "/Users/amsrahman/theodosia-bench/.itbench-data/ITBench-Lite/snapshots/sre/v0.2-B96DF826-4BB2-4B62-97AB-6D84254C53D7",
+    "outputs_path": "/Users/amsrahman/theodosia-bench/results/eval_inputs/A",
+    "eval_criteria": [
+      "ROOT_CAUSE_REASONING"
+    ],
+    "k": 3
+  }
+}

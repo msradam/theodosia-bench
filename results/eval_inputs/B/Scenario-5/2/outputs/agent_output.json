@@ -1,0 +1,79 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "The flagd-config ConfigMap was modified between 17:17:18 and 17:47:32, changing the 'demo.flagd.json' data to enable chaos injection flags. This is the root cause that directly triggered all subsequent service failures."
+    },
+    {
+      "name": "otel-demo/Service/ad",
+      "contributing_factor": false,
+      "reasoning": "RequestErrorRate alert fired due to the 'adFailure' flag being enabled in the flagd-config. The service failures are a symptom of the flag injection, not an independent cause. The ad service itself did not fail; it was intentionally injected with faults via the feature flag."
+    },
+    {
+      "name": "otel-demo/Service/recommendation",
+      "contributing_factor": false,
+      "reasoning": "RequestErrorRate alert fired due to flag-based fault injection. This is downstream from the flagd-config change and is part of the propagation chain, not an independent contributing factor."
+    },
+    {
+      "name": "otel-demo/Service/fraud-detection",
+      "contributing_factor": false,
+      "reasoning": "RequestErrorRate alert fired as a symptom of the configuration change. This service failure propagated through the call chain but was caused by the flagd-config change."
+    },
+    {
+      "name": "otel-demo/Service/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "RequestErrorRate alert fired first (17:31:58) as the entry point seeing errors from downstream services. This is not a root cause but rather the first observable symptom at the surface layer."
+    },
+    {
+      "name": "otel-demo/Service/frontend",
+      "contributing_factor": false,
+      "reasoning": "RequestErrorRate alert fired as frontend routes requests to services with injected failures. This is part of the propagation chain."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Service/ad",
+      "condition": "Chaos flag 'adFailure' or related flag enabled in flagd-config",
+      "effect": "Ad service receives injected errors from flagd service, causing RequestErrorRate alert"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Service/recommendation",
+      "condition": "Chaos flag in flagd-config enables recommendation failures",
+      "effect": "Recommendation service receives injected errors, causing RequestErrorRate alert"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Service/fraud-detection",
+      "condition": "Chaos flag in flagd-config affects fraud-detection service",
+      "effect": "Fraud-detection service experiences errors, causing RequestErrorRate alert"
+    },
+    {
+      "source": "otel-demo/Service/ad",
+      "target": "otel-demo/Service/frontend",
+      "condition": "Ad service errors propagate upstream",
+      "effect": "Frontend receives errors from ad service calls"
+    },
+    {
+      "source": "otel-demo/Service/recommendation",
+      "target": "otel-demo/Service/frontend",
+      "condition": "Recommendation service errors propagate upstream",
+      "effect": "Frontend receives errors from recommendation service calls"
+    },
+    {
+      "source": "otel-demo/Service/fraud-detection",
+      "target": "otel-demo/Service/frontend",
+      "condition": "Fraud-detection service errors propagate upstream",
+      "effect": "Frontend receives errors from fraud-detection service calls"
+    },
+    {
+      "source": "otel-demo/Service/frontend",
+      "target": "otel-demo/Service/frontend-proxy",
+      "condition": "Frontend errors from downstream service failures",
+      "effect": "Frontend-proxy observes RequestErrorRate from frontend"
+    }
+  ],
+  "alerts_explained": []
+}

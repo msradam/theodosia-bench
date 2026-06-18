@@ -1,0 +1,19 @@
+{
+  "judge": "claude-sonnet-4-6 via ITBench itbench_evaluations (unmodified CLI, per-criterion)",
+  "judge_base_url": "https://api.anthropic.com/v1/",
+  "scoring": "ITBench LLM-as-judge, no local scorer",
+  "agent_outputs": "results/pilot.json (claude-haiku-4-5, scenarios 2,5,12,17,21, k=3, both arms)",
+  "overall": {
+    "judge/ev": {
+      "fault_localization_component_identification": 0.7333,
+      "propagation_chain": 0.6973,
+      "root_cause_entity_precision": 0.8667,
+      "root_cause_entity_recall": 0.9333,
+      "root_cause_entity_f1": 0.8889,
+      "root_cause_entity_k_precision": 0.8667,
+      "root_cause_entity_k_recall": 0.9333,
+      "root_cause_entity_k_f1": 0.8889,
+      "root_cause_reasoning": 0.6333
+    }
+  }
+}

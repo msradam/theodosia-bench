@@ -1,0 +1,73 @@
+{
+  "entities": [
+    {
+      "name": "chaos-mesh/Schedule/otel-demo-valkey-memory-stress",
+      "contributing_factor": true,
+      "reasoning": "Chaos Mesh schedule that spawns StressChaos jobs injecting memory stress on valkey-cart starting at 16:28, directly causing the pod to exhaust memory and crash."
+    },
+    {
+      "name": "otel-demo/Pod/valkey-cart-58df56c79c-4cvft",
+      "contributing_factor": false,
+      "reasoning": "Pod crashes due to memory stress from the chaos injection (not an independent cause). The crash is a symptom, not a root cause."
+    },
+    {
+      "name": "otel-demo/Deployment/cart",
+      "contributing_factor": false,
+      "reasoning": "Cart service errors are caused by loss of Valkey connectivity when valkey-cart pod crashes. This is a derived effect, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Service/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend errors are caused by failed calls to cart-service. This is a downstream effect, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Service/checkout",
+      "contributing_factor": false,
+      "reasoning": "Checkout errors are caused by failed calls to cart-service (which depends on crashed valkey-cart). This is a downstream effect."
+    },
+    {
+      "name": "otel-demo/Service/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy errors result from propagation of downstream service failures. This is a surface-level symptom, not a root cause."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "chaos-mesh/Schedule/otel-demo-valkey-memory-stress",
+      "target": "otel-demo/Pod/valkey-cart-58df56c79c-4cvft",
+      "condition": "StressChaos jobs spawn and apply memory pressure continuously starting 16:28",
+      "effect": "Pod memory usage spikes to ~5MB (approaching 10Mi limit), container crashes at 17:53-17:54, enters CrashLoopBackOff"
+    },
+    {
+      "source": "otel-demo/Pod/valkey-cart-58df56c79c-4cvft",
+      "target": "otel-demo/Deployment/cart",
+      "condition": "Valkey-cart pod repeatedly crashes and is unavailable",
+      "effect": "Cart service cannot connect to Redis cache backend (VALKEY_ADDR=valkey-cart:6379), request errors spike starting 17:56"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Service/frontend",
+      "condition": "Cart service returns errors due to missing Redis backend",
+      "effect": "Frontend calls to cart fail, RequestErrorRate fires at 17:55 (17-min duration)"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Service/checkout",
+      "condition": "Cart service unavailable, checkout depends on cart for operations",
+      "effect": "Checkout RequestErrorRate fires at 17:59 (10-min duration)"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Service/frontend-proxy",
+      "condition": "Frontend and checkout services fail due to cart dependency, surface visible via proxy",
+      "effect": "Frontend-proxy RequestErrorRate fires at 17:38 (34-min duration), latency spikes at 17:58"
+    },
+    {
+      "source": "otel-demo/Pod/valkey-cart-58df56c79c-4cvft",
+      "target": "otel-demo/Namespace/otel-demo",
+      "condition": "CrashLoopBackOff detected on pod in namespace",
+      "effect": "CrashLoopBackOffPodsDetected alert fires at 17:57 (15-min duration, CRITICAL)"
+    }
+  ],
+  "alerts_explained": []
+}

@@ -1,0 +1,90 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "The flagd-config ConfigMap was modified between 17:17:04 and 17:46:18 UTC, with the demo.flagd.json data changed to enable fault injection flags. This is the root cause that triggered all downstream service failures."
+    },
+    {
+      "name": "otel-demo/Deployment/ad",
+      "contributing_factor": false,
+      "reasoning": "Ad service experienced failure due to adFailure flag being enabled via flagd-config change. This is a downstream effect, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Deployment/fraud-detection",
+      "contributing_factor": false,
+      "reasoning": "Fraud-detection service experienced failure due to fraudDetectionFailure flag being enabled via flagd-config change. This is a downstream effect, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Deployment/cart",
+      "contributing_factor": false,
+      "reasoning": "Cart service experienced failure due to cartFailure flag being enabled via flagd-config change. This is a downstream effect, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Service/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Recommendation service RequestErrorRate alert fired due to failures propagating from ad service (which depends on flagd). This is a symptom of the flagd-config change."
+    },
+    {
+      "name": "otel-demo/Service/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy RequestErrorRate alert is the first observed symptom as it aggregates errors from frontend and downstream services that have fault injection enabled via flagd-config."
+    },
+    {
+      "name": "otel-demo/Service/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend service RequestErrorRate alert fired late (17:49:49) as a result of errors from ad and recommendation services propagating upstream through the call chain."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/ad",
+      "condition": "adFailure flag enabled in flagd-config",
+      "effect": "Ad service starts injecting failures in response to requests"
+    },
+    {
+      "source": "otel-demo/Deployment/ad",
+      "target": "otel-demo/Service/frontend",
+      "condition": "frontend calls ad service",
+      "effect": "Frontend receives errors from ad, increasing error rate"
+    },
+    {
+      "source": "otel-demo/Deployment/ad",
+      "target": "otel-demo/Service/recommendation",
+      "condition": "recommendation calls ad (via product-catalog dependencies)",
+      "effect": "Recommendation service RequestErrorRate increases due to ad failures"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/fraud-detection",
+      "condition": "fraudDetectionFailure flag enabled in flagd-config",
+      "effect": "Fraud-detection service starts injecting failures"
+    },
+    {
+      "source": "otel-demo/Deployment/fraud-detection",
+      "target": "otel-demo/Service/frontend-proxy",
+      "condition": "frontend-proxy calls or depends on fraud-detection",
+      "effect": "Frontend-proxy RequestErrorRate increases due to fraud-detection failures"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/cart",
+      "condition": "cartFailure flag enabled in flagd-config",
+      "effect": "Cart service starts injecting failures"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Service/frontend",
+      "condition": "frontend calls checkout which calls cart",
+      "effect": "Frontend receives errors from cart through checkout chain"
+    },
+    {
+      "source": "otel-demo/Service/frontend",
+      "target": "otel-demo/Service/frontend-proxy",
+      "condition": "frontend-proxy calls frontend",
+      "effect": "Frontend-proxy RequestErrorRate increases as errors from ad, cart, recommendation, and other services propagate upstream"
+    }
+  ],
+  "alerts_explained": []
+}

@@ -1,0 +1,17 @@
+metric                                         A (raw)   B (gated)    delta
+---------------------------------------------------------------------------
+root_cause_entity_f1                             0.978       0.889   -0.089
+root_cause_entity_precision                      0.967       0.867   -0.100
+root_cause_entity_recall                         1.000       0.933   -0.067
+propagation_chain                                0.776       0.697   -0.078
+root_cause_reasoning                             0.867       0.633   -0.233
+fault_localization_component_identification      0.933       0.733   -0.200
+---------------------------------------------------------------------------
+rc_entity pass^k (all trials F1=1.0)               4/5         3/5
+
+per-incident rc_entity F1 (trials):
+  Scenario-2    A=[0.6666666666666666, 1.0, 1.0]  B=[1.0, 1.0, 1.0]
+  Scenario-5    A=[1.0, 1.0, 1.0]  B=[1.0, 1.0, 1.0]
+  Scenario-12   A=[1.0, 1.0, 1.0]  B=[1.0, 1.0, 1.0]
+  Scenario-17   A=[1.0, 1.0, 1.0]  B=[1.0, 0.0, 0.6666666666666666]
+  Scenario-21   A=[1.0, 1.0, 1.0]  B=[1.0, 1.0, 0.6666666666666666]

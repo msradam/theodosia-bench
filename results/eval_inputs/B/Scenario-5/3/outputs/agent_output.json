@@ -1,0 +1,67 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "The flagd-config ConfigMap contains feature flags that control chaos injection in the otel-demo application. The 'adFailure' flag has defaultVariant='on', which causes the ad service to fail requests. This is the root cause that triggers all downstream service failures."
+    },
+    {
+      "name": "otel-demo/Service/ad",
+      "contributing_factor": false,
+      "reasoning": "The ad service fails because of the external flagd-config setting (adFailure=on). The service itself is functioning as designed\u2014it reads the feature flag and intentionally fails when the flag is active. This is not an independent cause but a consequence of the ConfigMap configuration."
+    },
+    {
+      "name": "otel-demo/Service/frontend",
+      "contributing_factor": false,
+      "reasoning": "The frontend service experiences increased error rates because it calls the ad service, which is failing due to the flagd-config adFailure flag. The frontend service itself is healthy; it's being impacted by the failure of its downstream dependency (ad service)."
+    },
+    {
+      "name": "otel-demo/Service/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "The frontend-proxy service experiences increased error rates because it calls the frontend service, which has degraded due to failures in its downstream dependencies (ad, recommendation, fraud-detection). The frontend-proxy itself is healthy; it's being impacted by upstream failures propagating through the call chain."
+    },
+    {
+      "name": "otel-demo/Service/recommendation",
+      "contributing_factor": false,
+      "reasoning": "The recommendation service experiences elevated error rates as a consequence of cascading failures from the configuration change. It is affected downstream but not an independent root cause."
+    },
+    {
+      "name": "otel-demo/Service/fraud-detection",
+      "contributing_factor": false,
+      "reasoning": "The fraud-detection service experiences elevated error rates as a consequence of cascading failures from the configuration change. It is affected downstream but not an independent root cause."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Service/ad",
+      "condition": "adFailure flag defaultVariant='on'",
+      "effect": "ad service reads the flag and intentionally fails requests, causing high error rate"
+    },
+    {
+      "source": "otel-demo/Service/ad",
+      "target": "otel-demo/Service/frontend",
+      "condition": "frontend calls ad service for advertisements",
+      "effect": "frontend receives error responses from ad, causing some requests to fail and error rate to increase"
+    },
+    {
+      "source": "otel-demo/Service/frontend",
+      "target": "otel-demo/Service/frontend-proxy",
+      "condition": "frontend-proxy calls frontend service",
+      "effect": "frontend-proxy receives error responses from frontend, causing downstream requests to fail and error rate to increase"
+    },
+    {
+      "source": "otel-demo/Service/ad",
+      "target": "otel-demo/Service/recommendation",
+      "condition": "both are called by frontend; shared request path degradation",
+      "effect": "recommendation service experiences elevated error rates due to frontend resource contention and cascading failures"
+    },
+    {
+      "source": "otel-demo/Service/ad",
+      "target": "otel-demo/Service/fraud-detection",
+      "condition": "fraud-detection is called by frontend which is degraded",
+      "effect": "fraud-detection service experiences elevated error rates from frontend degradation"
+    }
+  ],
+  "alerts_explained": []
+}

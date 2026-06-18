@@ -1,0 +1,62 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "The flagd-config ConfigMap was updated (at 2025-12-15 17:48:35 via OpenAPI-Generator) to enable productCatalogFailure and recommendationCacheFailure flags with defaultVariant='on', causing downstream services to fail. These failure flags are being enforced by flagd, causing both product-catalog and recommendation services to return errors."
+    },
+    {
+      "name": "otel-demo/Deployment/product-catalog",
+      "contributing_factor": false,
+      "reasoning": "Product-catalog deployment itself is healthy; it's failing requests because the productCatalogFailure feature flag is enabled in flagd-config, not due to pod/deployment issues."
+    },
+    {
+      "name": "otel-demo/Deployment/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Recommendation deployment itself is healthy; it's failing cache operations because the recommendationCacheFailure feature flag is enabled in flagd-config, not due to pod/deployment issues."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend is calling product-catalog and recommendation services which are failing due to enabled feature flags. The failures propagate through frontend to frontend-proxy, but frontend itself is operating correctly."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy is receiving error responses from frontend (which calls downstream services that are failing). This is a symptom of the flag injection, not the root cause. The alert fires here because it's the entry point, but the failure originates from flagd-enabled failure modes."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/product-catalog",
+      "condition": "productCatalogFailure flag set to 'on' (enabled)",
+      "effect": "Product-catalog service begins returning errors/failures on specific products as configured by the flag"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/recommendation",
+      "condition": "recommendationCacheFailure flag set to 'on' (enabled)",
+      "effect": "Recommendation service cache failures, causing recommendation lookups to fail"
+    },
+    {
+      "source": "otel-demo/Deployment/product-catalog",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "Product-catalog service returns errors when called",
+      "effect": "Frontend receives errors when fetching product information or building product lists; some requests fail"
+    },
+    {
+      "source": "otel-demo/Deployment/recommendation",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "Recommendation service cache failures",
+      "effect": "Frontend receives errors when fetching recommendations; affected requests fail"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "Frontend returns HTTP errors due to downstream service failures",
+      "effect": "Frontend-proxy receives error responses; high error rate detected and alert fires"
+    }
+  ],
+  "alerts_explained": []
+}

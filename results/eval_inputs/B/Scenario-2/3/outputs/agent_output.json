@@ -1,0 +1,84 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "The cartFailure flag was changed from defaultVariant='off' to defaultVariant='on' at 2025-12-15 17:17:04, injecting a chaos condition that causes the cart service to fail systematically. This is the root cause of the incident."
+    },
+    {
+      "name": "otel-demo/Deployment/cart",
+      "contributing_factor": false,
+      "reasoning": "Cart service is failing because the cartFailure flag was enabled in flagd-config, making it a victim of the flag change rather than an independent cause."
+    },
+    {
+      "name": "otel-demo/Deployment/fraud-detection",
+      "contributing_factor": false,
+      "reasoning": "Fraud-detection errors (RequestErrorRate alert at 17:33:49) propagate from cart failures, as fraud-detection is called during checkout operations that depend on the cart service."
+    },
+    {
+      "name": "otel-demo/Deployment/ad",
+      "contributing_factor": false,
+      "reasoning": "Ad service errors propagate downstream as a cascading failure when checkout/cart operations fail, affecting frontend rendering which calls the ad service."
+    },
+    {
+      "name": "otel-demo/Deployment/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Recommendation service errors (alert at 17:39:49) are cascading failures from the degradation in upstream services caused by cart failures."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy shows RequestErrorRate (alert at 17:30:49) as the surface-level symptom, failing because downstream services (cart, checkout, etc.) are failing due to the flagd cartFailure injection."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend service errors (alert at 17:49:49) are the ultimate surface symptom caused by cascading failures originating from the cart service being disabled by the flagd flag."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/cart",
+      "condition": "cartFailure flag set to 'on'",
+      "effect": "Cart service begins returning failures for all requests, breaking checkout operations"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Deployment/checkout",
+      "condition": "Cart failures propagate to checkout flow",
+      "effect": "Checkout service cannot complete transactions due to cart service unavailability"
+    },
+    {
+      "source": "otel-demo/Deployment/checkout",
+      "target": "otel-demo/Deployment/fraud-detection",
+      "condition": "Fraud-detection called during checkout but checkout fails",
+      "effect": "Fraud-detection service fails with high error rate (alert at 17:33:49)"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "Frontend calls cart service for cart display/operations",
+      "effect": "Frontend experiences cascading errors due to cart failures"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/ad",
+      "condition": "Ad service called during frontend rendering",
+      "effect": "Ad service RequestErrorRate alert at 17:35:49 due to frontend failures cascading"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/recommendation",
+      "condition": "Recommendation service called during frontend page rendering",
+      "effect": "Recommendation service RequestErrorRate alert at 17:39:49"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "Frontend proxy acts as entry point to frontend service",
+      "effect": "Frontend-proxy experiences error rate spike (alert at 17:30:49) as its downstream services fail"
+    }
+  ],
+  "alerts_explained": []
+}

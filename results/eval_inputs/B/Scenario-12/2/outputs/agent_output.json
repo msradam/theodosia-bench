@@ -1,0 +1,68 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "Feature flags 'productCatalogFailure' and 'recommendationCacheFailure' are set to 'on' in the flagd configuration, which triggers intentional failures in downstream services. This is the root cause of the incident."
+    },
+    {
+      "name": "otel-demo/Deployment/product-catalog",
+      "contributing_factor": false,
+      "reasoning": "The product-catalog service is functioning correctly but is configured via flagd to intentionally fail requests when the productCatalogFailure flag is enabled. This is a direct consequence of the enabled flag in flagd-config."
+    },
+    {
+      "name": "otel-demo/Deployment/recommendation",
+      "contributing_factor": false,
+      "reasoning": "The recommendation service is functioning correctly but is configured via flagd to intentionally fail cache operations when the recommendationCacheFailure flag is enabled. This is a direct consequence of the enabled flag in flagd-config."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "The frontend service fails to process requests successfully because its dependencies (product-catalog and recommendation) are returning errors due to the enabled failure flags. This is a downstream symptom."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "The frontend-proxy experiences high error rates because it routes requests to the frontend service, which is failing due to errors from downstream services. This is the observed symptom, not a root cause."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/product-catalog",
+      "condition": "productCatalogFailure flag set to 'on'",
+      "effect": "Service intentionally fails product catalog requests"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/recommendation",
+      "condition": "recommendationCacheFailure flag set to 'on'",
+      "effect": "Service intentionally fails recommendation cache operations"
+    },
+    {
+      "source": "otel-demo/Deployment/product-catalog",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "Product catalog calls fail with errors",
+      "effect": "Frontend receives errors when querying product catalog"
+    },
+    {
+      "source": "otel-demo/Deployment/recommendation",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "Recommendation service cache fails",
+      "effect": "Frontend receives errors when querying recommendations"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "Frontend returns errors on requests",
+      "effect": "Frontend-proxy observes high error rate from frontend"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend-proxy",
+      "target": "cluster-wide",
+      "condition": "Frontend-proxy error rate exceeds threshold",
+      "effect": "RequestErrorRate alert fires"
+    }
+  ],
+  "alerts_explained": []
+}

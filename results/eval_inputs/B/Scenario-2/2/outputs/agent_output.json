@@ -1,0 +1,101 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "Feature flag configuration was modified to enable multiple failure flags (fraudFailure, adFailure, cartFailure, recommendationFailure) between 17:17:04 and 17:46:18 UTC. This is the root cause - the chaos injection via configuration flags cascaded failure through dependent services."
+    },
+    {
+      "name": "otel-demo/Pod/fraud-detection-9fb7d885b-v48vh",
+      "contributing_factor": false,
+      "reasoning": "Fraud-detection service failed due to fraudFailure flag being enabled in flagd-config. This is a symptom of the config change, not an independent contributing factor."
+    },
+    {
+      "name": "otel-demo/Deployment/fraud-detection",
+      "contributing_factor": false,
+      "reasoning": "Deployment scaled (revision 1 to 2) as a result of flagd config changes. The failures are from the enabled feature flags, not the deployment change itself."
+    },
+    {
+      "name": "otel-demo/Deployment/cart",
+      "contributing_factor": false,
+      "reasoning": "Cart service failed due to cartFailure flag being enabled in flagd-config. Deployment was updated but failures trace back to feature flag configuration."
+    },
+    {
+      "name": "otel-demo/Service/ad",
+      "contributing_factor": false,
+      "reasoning": "Ad service RequestErrorRate alert fires because adFailure flag is enabled in flagd-config, not due to independent failure."
+    },
+    {
+      "name": "otel-demo/Service/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Recommendation service RequestErrorRate alert fires because recommendationFailure flag is enabled in flagd-config, not due to independent failure."
+    },
+    {
+      "name": "otel-demo/Service/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy receives errors from downstream services (ad, cart, recommendation, fraud-detection) that are failing due to the flagd feature flag configuration changes. It is impacted by but not the cause of the incident."
+    },
+    {
+      "name": "otel-demo/Service/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend service error rates result from downstream service failures caused by flagd feature flags, not an independent issue."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Service/ad",
+      "condition": "adFailure flag enabled",
+      "effect": "Ad service returns errors (RequestErrorRate alert fires)"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Service/recommendation",
+      "condition": "recommendationFailure flag enabled",
+      "effect": "Recommendation service returns errors (RequestErrorRate alert fires)"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Service/fraud-detection",
+      "condition": "fraudFailure flag enabled",
+      "effect": "Fraud-detection service returns errors (RequestErrorRate alert fires)"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Service/cart",
+      "condition": "cartFailure flag enabled",
+      "effect": "Cart service returns errors"
+    },
+    {
+      "source": "otel-demo/Service/ad",
+      "target": "otel-demo/Service/frontend",
+      "condition": "Downstream ad service failing",
+      "effect": "Frontend receives error responses from ad service"
+    },
+    {
+      "source": "otel-demo/Service/recommendation",
+      "target": "otel-demo/Service/frontend",
+      "condition": "Downstream recommendation service failing",
+      "effect": "Frontend receives error responses from recommendation service"
+    },
+    {
+      "source": "otel-demo/Service/fraud-detection",
+      "target": "otel-demo/Service/frontend",
+      "condition": "Downstream fraud-detection service failing",
+      "effect": "Frontend receives error responses from fraud-detection service"
+    },
+    {
+      "source": "otel-demo/Service/cart",
+      "target": "otel-demo/Service/frontend",
+      "condition": "Downstream cart service failing",
+      "effect": "Frontend receives error responses from cart service"
+    },
+    {
+      "source": "otel-demo/Service/frontend",
+      "target": "otel-demo/Service/frontend-proxy",
+      "condition": "Frontend service returning errors",
+      "effect": "Frontend-proxy receives error responses, RequestErrorRate alert fires"
+    }
+  ],
+  "alerts_explained": []
+}

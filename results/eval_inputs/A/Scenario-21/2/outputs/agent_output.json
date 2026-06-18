@@ -1,0 +1,73 @@
+{
+  "entities": [
+    {
+      "name": "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress",
+      "contributing_factor": true,
+      "reasoning": "Chaos injection applied memory stress to valkey-cart pod, causing excessive memory consumption beyond the 10Mi resource limit, leading to OOMKill"
+    },
+    {
+      "name": "otel-demo/Deployment/valkey-cart",
+      "contributing_factor": false,
+      "reasoning": "valkey-cart pods crashed due to StressChaos memory stress exceeding resource limits. The crash is a consequence of the chaos injection, not an independent contributing factor"
+    },
+    {
+      "name": "otel-demo/Deployment/cart",
+      "contributing_factor": false,
+      "reasoning": "cart service errors are caused by inability to reach valkey-cart due to its crash. This is a downstream consequence of valkey-cart failure, not an independent cause"
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "frontend errors are propagated from cart failures (which it calls). Frontend is an impacted service, not a root cause"
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "frontend-proxy errors are propagated from frontend failures (which it calls). Frontend-proxy is an impacted service, not a root cause"
+    },
+    {
+      "name": "otel-demo/Deployment/checkout",
+      "contributing_factor": false,
+      "reasoning": "checkout service errors stem from cart failures (checkout calls cart as a dependency). Checkout is an impacted service, not a root cause"
+    }
+  ],
+  "propagations": [
+    {
+      "source": "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress",
+      "target": "otel-demo/Deployment/valkey-cart",
+      "condition": "Memory stress injection exceeded pod memory limit (10Mi)",
+      "effect": "Pod OOMKilled, entered CrashLoopBackOff state with repeated restart failures (17:53+)"
+    },
+    {
+      "source": "otel-demo/Deployment/valkey-cart",
+      "target": "otel-demo/Deployment/cart",
+      "condition": "valkey-cart pod repeatedly crashing prevents connection establishment",
+      "effect": "cart service unable to reach valkey dependency, RequestErrorRate alert fires (17:56, duration 16 min)"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "cart service returning errors when frontend calls it (call path: frontend \u2192 cart)",
+      "effect": "frontend service errors, RequestErrorRate alert fires (17:55, duration 17 min)"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "error propagation through frontend (frontend-proxy \u2192 frontend \u2192 cart)",
+      "effect": "frontend-proxy RequestErrorRate alert fires (17:38, duration 34 min) - first surface alert"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Deployment/checkout",
+      "condition": "checkout calls cart service which is failing",
+      "effect": "checkout service RequestErrorRate alert fires (17:59, duration 10 min)"
+    },
+    {
+      "source": "otel-demo/Deployment/valkey-cart",
+      "target": "otel-demo/Namespace/otel-demo",
+      "condition": "Pod in CrashLoopBackOff state detected by monitoring",
+      "effect": "CrashLoopBackOffPodsDetected alert fires on namespace (17:57, duration 15 min)"
+    }
+  ],
+  "alerts_explained": []
+}

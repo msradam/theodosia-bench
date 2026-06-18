@@ -1,0 +1,1061 @@
+{
+  "raw_results": [
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "Semantic components were defined by grouping GT entities by application service and isolating the ConfigMap as its own component. The GT has a DAG with two branches both originating from FlagD Config \u2192 FlagD Service, one going through Recommendation \u2192 Frontend and another through ProductCatalog \u2192 Checkout \u2192 Frontend. The contracted GT path uses the longer branch: [FlagD Config Component, FlagD Service Component, ProductCatalog Service Component, Checkout Service Component, Frontend Service Component] (length 5). The model skips the FlagD Service Component entirely (going directly from flagd-config to downstream services) and misses the Checkout Service Component, but correctly identifies FlagD Config Component, ProductCatalog Service Component, and Frontend Service Component. The contracted model path is [FlagD Config Component, ProductCatalog Service Component, Frontend Service Component, Recommendation Service Component, Frontend Service Component] (length 5). The LCS is [FlagD Config Component, ProductCatalog Service Component, Frontend Service Component] giving TP=3. Precision = 3/5 = 0.6, Recall = 3/5 = 0.6, F1 = 0.6.",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config-1",
+              "otel-demo/Deployment/product-catalog": "productcatalog-service-2",
+              "otel-demo/Deployment/recommendation": "recommendation-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "no_match"
+            },
+            "semantic_components": {
+              "FlagD Config Component": [
+                "flagd-config-1"
+              ],
+              "FlagD Service Component": [
+                "flagd-pod-1",
+                "flagd-service-1"
+              ],
+              "Recommendation Service Component": [
+                "recommendation-pod-1",
+                "recommendation-service-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1",
+                "frontend-pod-1"
+              ],
+              "ProductCatalog Service Component": [
+                "productcatalog-service-2",
+                "productcatalog-pod-2",
+                "products-endpoint-2"
+              ],
+              "Checkout Service Component": [
+                "checkout-service-2",
+                "checkout-pod-2"
+              ]
+            },
+            "contracted_gt_path": [
+              "FlagD Config Component",
+              "FlagD Service Component",
+              "ProductCatalog Service Component",
+              "Checkout Service Component",
+              "Frontend Service Component"
+            ],
+            "contracted_model_path": [
+              "FlagD Config Component",
+              "ProductCatalog Service Component",
+              "Frontend Service Component",
+              "Recommendation Service Component",
+              "Frontend Service Component"
+            ],
+            "lcs_components": [
+              "FlagD Config Component",
+              "ProductCatalog Service Component",
+              "Frontend Service Component"
+            ],
+            "true_positives_TP": 3,
+            "model_path_length": 5,
+            "gt_path_length": 5
+          },
+          "precision": 0.6,
+          "recall": 0.6,
+          "calculation": 0.6
+        }
+      },
+      "incident_id": "12",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "The GT propagation forms a DAG with two paths converging at Frontend: (1) FlagD Config \u2192 FlagD Service \u2192 Recommendation \u2192 Frontend and (2) FlagD Config \u2192 FlagD Service \u2192 ProductCatalog \u2192 Checkout \u2192 Frontend. The contracted GT path covers all 6 unique semantic components in order. The model skips the FlagD Service Component entirely (going directly from flagd-config ConfigMap to downstream services, bypassing the flagd Service/Pod intermediary), and also misses the Checkout Service Component. The model path has 4 components. The LCS between the two paths is 3 (FlagD Config Component, plus 2 of {Recommendation, ProductCatalog, Frontend} in order). With TP=3, precision=3/4=0.75, recall=3/6=0.5, F1=0.6.",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config-1",
+              "otel-demo/Deployment/product-catalog": "productcatalog-service-2",
+              "otel-demo/Deployment/recommendation": "recommendation-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "(no confident match)",
+              "frontend-proxy RequestErrorRate alert": "(no confident match)"
+            },
+            "semantic_components": {
+              "FlagD Config Component": [
+                "flagd-config-1"
+              ],
+              "FlagD Service Component": [
+                "flagd-pod-1",
+                "flagd-service-1"
+              ],
+              "Recommendation Service Component": [
+                "recommendation-pod-1",
+                "recommendation-service-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1",
+                "frontend-pod-1"
+              ],
+              "ProductCatalog Service Component": [
+                "productcatalog-service-2",
+                "productcatalog-pod-2",
+                "products-endpoint-2"
+              ],
+              "Checkout Service Component": [
+                "checkout-service-2",
+                "checkout-pod-2"
+              ]
+            },
+            "contracted_gt_path": [
+              "FlagD Config Component",
+              "FlagD Service Component",
+              "Recommendation Service Component",
+              "ProductCatalog Service Component",
+              "Checkout Service Component",
+              "Frontend Service Component"
+            ],
+            "contracted_model_path": [
+              "FlagD Config Component",
+              "ProductCatalog Service Component",
+              "Recommendation Service Component",
+              "Frontend Service Component"
+            ],
+            "lcs_components": [
+              "FlagD Config Component",
+              "ProductCatalog Service Component",
+              "Frontend Service Component"
+            ],
+            "true_positives_TP": 3,
+            "model_path_length": 4,
+            "gt_path_length": 6
+          },
+          "precision": 0.75,
+          "recall": 0.5,
+          "calculation": 0.6
+        }
+      },
+      "incident_id": "12",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "Semantic components were defined by grouping GT entities by application service (Rule 2) and isolating the ConfigMap by kind (Rule 1). The GT propagation is a DAG with two branches both originating from flagd-config-1 through flagd-service-1. The contracted GT path contains 6 unique components in order of first appearance: FlagD Config, FlagD Service, Recommendation, Frontend, ProductCatalog, Checkout. The model skips the FlagD Service Component entirely (going directly from flagd-config to product-catalog and recommendation) and also misses the Checkout Service Component. The model path has 4 components: FlagD Config, ProductCatalog, Recommendation, Frontend. The LCS is [FlagD Config Component, Recommendation Service Component, Frontend Service Component] = 3, since ProductCatalog appears after Recommendation in the GT but before it in the model, breaking the subsequence ordering. TP=3, model_path_length=4, gt_path_length=6. Precision=3/4=0.75, Recall=3/6=0.5, F1=0.6.",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config-1",
+              "otel-demo/Deployment/product-catalog": "productcatalog-service-2",
+              "otel-demo/Deployment/recommendation": "recommendation-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "(no confident match)"
+            },
+            "semantic_components": {
+              "FlagD Config Component": [
+                "flagd-config-1"
+              ],
+              "FlagD Service Component": [
+                "flagd-pod-1",
+                "flagd-service-1"
+              ],
+              "Recommendation Service Component": [
+                "recommendation-pod-1",
+                "recommendation-service-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1",
+                "frontend-pod-1"
+              ],
+              "ProductCatalog Service Component": [
+                "productcatalog-service-2",
+                "productcatalog-pod-2",
+                "products-endpoint-2"
+              ],
+              "Checkout Service Component": [
+                "checkout-service-2",
+                "checkout-pod-2"
+              ]
+            },
+            "contracted_gt_path": [
+              "FlagD Config Component",
+              "FlagD Service Component",
+              "Recommendation Service Component",
+              "Frontend Service Component",
+              "ProductCatalog Service Component",
+              "Checkout Service Component"
+            ],
+            "contracted_model_path": [
+              "FlagD Config Component",
+              "ProductCatalog Service Component",
+              "Recommendation Service Component",
+              "Frontend Service Component"
+            ],
+            "lcs_components": [
+              "FlagD Config Component",
+              "Recommendation Service Component",
+              "Frontend Service Component"
+            ],
+            "true_positives_TP": 3,
+            "model_path_length": 4,
+            "gt_path_length": 6
+          },
+          "precision": 0.75,
+          "recall": 0.5,
+          "calculation": 0.6
+        }
+      },
+      "incident_id": "12",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "Semantic components were defined using Rule 1 (isolate NetworkChaos by kind/namespace) and Rule 2 (group by application service name). The GT propagation is a tree rooted at the NetworkChaos injection, spreading to ProductCatalog, then to Checkout, Recommendation, and Frontend. The contracted GT path has 5 unique components. The model path adds FrontendProxy (not in GT) and reorders Checkout after Frontend, yielding 6 components. The LCS is [NetworkChaos Injection Component, ProductCatalog Service Component, Recommendation Service Component, Frontend Service Component] with TP=4. Precision=4/6\u22480.667, Recall=4/5=0.8, F1\u22480.727.",
+          "details": {
+            "normalization_map": {
+              "chaos-mesh/NetworkChaos/otel-demo-product-catalog-network-delay": "delay-otel-demo-product-catalog-1",
+              "otel-demo/Deployment/product-catalog": "productcatalog-service-1",
+              "otel-demo/Deployment/recommendation": "recommendation-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/checkout": "checkout-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontendproxy-service-1"
+            },
+            "semantic_components": {
+              "NetworkChaos Injection Component": [
+                "delay-otel-demo-product-catalog-1"
+              ],
+              "ProductCatalog Service Component": [
+                "productcatalog-service-1",
+                "productcatalog-pod-1"
+              ],
+              "Checkout Service Component": [
+                "checkout-service-1",
+                "checkout-pod-1"
+              ],
+              "Recommendation Service Component": [
+                "recommendation-service-1",
+                "recommendation-pod-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1",
+                "frontend-pod-1"
+              ],
+              "FrontendProxy Service Component": [
+                "frontendproxy-service-1"
+              ]
+            },
+            "contracted_gt_path": [
+              "NetworkChaos Injection Component",
+              "ProductCatalog Service Component",
+              "Checkout Service Component",
+              "Recommendation Service Component",
+              "Frontend Service Component"
+            ],
+            "contracted_model_path": [
+              "NetworkChaos Injection Component",
+              "ProductCatalog Service Component",
+              "Recommendation Service Component",
+              "Frontend Service Component",
+              "Checkout Service Component",
+              "FrontendProxy Service Component"
+            ],
+            "lcs_components": [
+              "NetworkChaos Injection Component",
+              "ProductCatalog Service Component",
+              "Recommendation Service Component",
+              "Frontend Service Component"
+            ],
+            "true_positives_TP": 4,
+            "model_path_length": 6,
+            "gt_path_length": 5
+          },
+          "precision": 0.6666666666666666,
+          "recall": 0.8,
+          "calculation": 0.7272925615326924
+        }
+      },
+      "incident_id": "17",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "Semantic components were defined by isolating the NetworkChaos entity (chaos-mesh namespace) into its own component per Rule 1, and grouping application services by name per Rule 2. The GT contracted path has 5 components: [NetworkChaos Chaos Component, ProductCatalog Service Component, Checkout Service Component, Recommendation Service Component, Frontend Service Component]. The model contracted path has 5 components: [ProductCatalog Service Component, Frontend Service Component, Recommendation Service Component, Checkout Service Component, FrontendProxy Service Component]. The model misses the NetworkChaos Chaos Component (root cause chaos entity) and adds FrontendProxy Service Component (not in GT propagation chain). The LCS between the two paths is 2 (e.g., [ProductCatalog Service Component, Frontend Service Component]), as the ordering of downstream components differs between GT and model. TP=2, model_path_length=5, gt_path_length=5, giving precision=0.4 and recall=0.4, F1=0.4.",
+          "details": {
+            "normalization_map": {
+              "otel-demo/Deployment/product-catalog-service": "productcatalog-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontendproxy-service-1",
+              "otel-demo/Deployment/checkout-service": "checkout-service-1",
+              "otel-demo/Deployment/recommendation-service": "recommendation-service-1"
+            },
+            "semantic_components": {
+              "NetworkChaos Chaos Component": [
+                "delay-otel-demo-product-catalog-1"
+              ],
+              "ProductCatalog Service Component": [
+                "productcatalog-service-1",
+                "productcatalog-pod-1"
+              ],
+              "Checkout Service Component": [
+                "checkout-service-1",
+                "checkout-pod-1"
+              ],
+              "Recommendation Service Component": [
+                "recommendation-service-1",
+                "recommendation-pod-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1",
+                "frontend-pod-1"
+              ],
+              "FrontendProxy Service Component": [
+                "frontendproxy-service-1"
+              ]
+            },
+            "contracted_gt_path": [
+              "NetworkChaos Chaos Component",
+              "ProductCatalog Service Component",
+              "Checkout Service Component",
+              "Recommendation Service Component",
+              "Frontend Service Component"
+            ],
+            "contracted_model_path": [
+              "ProductCatalog Service Component",
+              "Frontend Service Component",
+              "Recommendation Service Component",
+              "Checkout Service Component",
+              "FrontendProxy Service Component"
+            ],
+            "lcs_components": [
+              "ProductCatalog Service Component",
+              "Frontend Service Component"
+            ],
+            "true_positives_TP": 2,
+            "model_path_length": 5,
+            "gt_path_length": 5
+          },
+          "precision": 0.4,
+          "recall": 0.4,
+          "calculation": 0.4000000000000001
+        }
+      },
+      "incident_id": "17",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "Semantic components were defined using Rule 1 (isolate Chaos kind) and Rule 2 (group by application service). The GT propagation tree yields 5 unique components in order: Chaos Injection, ProductCatalog, Checkout, Recommendation, Frontend. The model path yields 6 unique components: Chaos Injection, ProductCatalog, Recommendation, Frontend, Checkout, FrontendProxy. The LCS between these two sequences is [Chaos Injection, ProductCatalog, Recommendation, Frontend] with length 4. FrontendProxy is not in the GT path, and Checkout appears in a different relative order in the model path (after Frontend instead of before Recommendation), so it is not part of the LCS. TP=4, model_path_length=6, gt_path_length=5.",
+          "details": {
+            "normalization_map": {
+              "chaos-mesh/Schedule/otel-demo-product-catalog-network-delay": "delay-otel-demo-product-catalog-1",
+              "otel-demo/Deployment/product-catalog": "productcatalog-service-1",
+              "otel-demo/Deployment/recommendation": "recommendation-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontendproxy-service-1",
+              "otel-demo/Deployment/checkout": "checkout-service-1"
+            },
+            "semantic_components": {
+              "Chaos Injection Component": [
+                "delay-otel-demo-product-catalog-1"
+              ],
+              "ProductCatalog Service Component": [
+                "productcatalog-service-1",
+                "productcatalog-pod-1"
+              ],
+              "Checkout Service Component": [
+                "checkout-service-1",
+                "checkout-pod-1"
+              ],
+              "Recommendation Service Component": [
+                "recommendation-service-1",
+                "recommendation-pod-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1",
+                "frontend-pod-1"
+              ],
+              "FrontendProxy Service Component": [
+                "frontendproxy-service-1"
+              ]
+            },
+            "contracted_gt_path": [
+              "Chaos Injection Component",
+              "ProductCatalog Service Component",
+              "Checkout Service Component",
+              "Recommendation Service Component",
+              "Frontend Service Component"
+            ],
+            "contracted_model_path": [
+              "Chaos Injection Component",
+              "ProductCatalog Service Component",
+              "Recommendation Service Component",
+              "Frontend Service Component",
+              "Checkout Service Component",
+              "FrontendProxy Service Component"
+            ],
+            "lcs_components": [
+              "Chaos Injection Component",
+              "ProductCatalog Service Component",
+              "Recommendation Service Component",
+              "Frontend Service Component"
+            ],
+            "true_positives_TP": 4,
+            "model_path_length": 6,
+            "gt_path_length": 5
+          },
+          "precision": 0.6666666666666666,
+          "recall": 0.8,
+          "calculation": 0.7272925615326924
+        }
+      },
+      "incident_id": "17",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "The GT propagation path has 4 semantic components: FlagD Config Component \u2192 Cart Service Component \u2192 Frontend Service Component \u2192 Frontend Proxy Service Component. The model's propagation path, after normalizing entities (ConfigMap/flagd-config \u2192 flagd-config, Deployment/cart \u2192 cart-service-1, Deployment/frontend \u2192 frontend-service-1, Deployment/frontend-proxy \u2192 frontend-proxy-service-1) and removing unmatched entities (checkout, fraud-detection, ad, recommendation), also resolves to the same 4-component sequence. The LCS is 4 (all components match in order), giving TP=4, precision=4/4=1.0, recall=4/4=1.0, and F1=1.0.",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config",
+              "otel-demo/Deployment/cart": "cart-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontend-proxy-service-1",
+              "otel-demo/Deployment/checkout": "(no confident match)",
+              "otel-demo/Deployment/fraud-detection": "(no confident match)",
+              "otel-demo/Deployment/ad": "(no confident match)",
+              "otel-demo/Deployment/recommendation": "(no confident match)"
+            },
+            "semantic_components": {
+              "FlagD Config Component": [
+                "flagd-config"
+              ],
+              "Cart Service Component": [
+                "cart-service-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1"
+              ],
+              "Frontend Proxy Service Component": [
+                "frontend-proxy-service-1"
+              ]
+            },
+            "contracted_gt_path": [
+              "FlagD Config Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "contracted_model_path": [
+              "FlagD Config Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "lcs_components": [
+              "FlagD Config Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "true_positives_TP": 4,
+            "model_path_length": 4,
+            "gt_path_length": 4
+          },
+          "precision": 1.0,
+          "recall": 1.0,
+          "calculation": 1.0
+        }
+      },
+      "incident_id": "2",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "The model correctly identifies all four semantic components in the GT propagation path (FlagD Config Component \u2192 Cart Service Component \u2192 Frontend Service Component \u2192 Frontend Proxy Service Component), achieving a perfect recall of 1.0. However, the model also includes four additional non-GT entities (checkout, ad, fraud-detection, recommendation) in its propagation chain, which are not present in the GT. This inflates the model path length to 8, reducing precision to 0.5. The LCS of the contracted paths is 4 (all GT components appear in order in the model path). F1 = 2 * (0.5 * 1.0) / (0.5 + 1.0) = 0.667.",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config",
+              "otel-demo/Deployment/cart": "cart-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontend-proxy-service-1",
+              "otel-demo/Deployment/checkout": "no_match",
+              "otel-demo/Deployment/fraud-detection": "no_match",
+              "otel-demo/Deployment/ad": "no_match",
+              "otel-demo/Deployment/recommendation": "no_match"
+            },
+            "semantic_components": {
+              "FlagD Config Component": [
+                "flagd-config"
+              ],
+              "Cart Service Component": [
+                "cart-service-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1"
+              ],
+              "Frontend Proxy Service Component": [
+                "frontend-proxy-service-1"
+              ]
+            },
+            "contracted_gt_path": [
+              "FlagD Config Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "contracted_model_path": [
+              "FlagD Config Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Frontend Proxy Service Component",
+              "otel-demo/Deployment/checkout",
+              "otel-demo/Deployment/ad",
+              "otel-demo/Deployment/fraud-detection",
+              "otel-demo/Deployment/recommendation"
+            ],
+            "lcs_components": [
+              "FlagD Config Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "true_positives_TP": 4,
+            "model_path_length": 8,
+            "gt_path_length": 4
+          },
+          "precision": 0.5,
+          "recall": 1.0,
+          "calculation": 0.6666666666666666
+        }
+      },
+      "incident_id": "2",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "The GT propagation path has 4 semantic components: FlagD Config Component \u2192 Cart Service Component \u2192 Frontend Service Component \u2192 Frontend Proxy Service Component. The model's propagation path, after normalization and contraction, also yields the same 4 components in the same order: FlagD Config Component \u2192 Cart Service Component \u2192 Frontend Service Component \u2192 Frontend Proxy Service Component. The model correctly identifies the flagd-config ConfigMap as the root cause, propagating to cart (Deployment/cart mapped to cart-service-1), then to frontend (Deployment/frontend mapped to frontend-service-1), then to frontend-proxy (Deployment/frontend-proxy mapped to frontend-proxy-service-1). The LCS of both contracted paths is the full path of length 4, giving TP=4, precision=4/4=1.0, recall=4/4=1.0, and F1=1.0.",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config",
+              "otel-demo/Deployment/cart": "cart-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontend-proxy-service-1",
+              "otel-demo/Deployment/checkout": "(no GT match)",
+              "otel-demo/Deployment/fraud-detection": "(no GT match)",
+              "otel-demo/Deployment/ad": "(no GT match)",
+              "otel-demo/Deployment/recommendation": "(no GT match)"
+            },
+            "semantic_components": {
+              "FlagD Config Component": [
+                "flagd-config"
+              ],
+              "Cart Service Component": [
+                "cart-service-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1"
+              ],
+              "Frontend Proxy Service Component": [
+                "frontend-proxy-service-1"
+              ]
+            },
+            "contracted_gt_path": [
+              "FlagD Config Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "contracted_model_path": [
+              "FlagD Config Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "lcs_components": [
+              "FlagD Config Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "true_positives_TP": 4,
+            "model_path_length": 4,
+            "gt_path_length": 4
+          },
+          "precision": 1.0,
+          "recall": 1.0,
+          "calculation": 1.0
+        }
+      },
+      "incident_id": "2",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "The semantic components are defined by isolating the StressChaos entity (Rule 1) and grouping application service entities by service name (Rule 2). The GT contracted path has 6 components: [StressChaos Injection Component, Valkey Cart Component, Cart Service Component, Frontend Service Component, Checkout Service Component, Frontend Proxy Service Component]. The model contracted path also resolves to the same 6 components after normalization and deduplication. The LCS is 6 (perfect match), yielding precision=1.0, recall=1.0, and F1=1.0.",
+          "details": {
+            "normalization_map": {
+              "chaos-mesh/Schedule/otel-demo-valkey-memory-stress": "otel-demo-valkey-memory-stress",
+              "otel-demo/Pod/valkey-cart-58df56c79c-4cvft": "valkey-cart-pod-1",
+              "otel-demo/Deployment/cart": "cart-service-1",
+              "otel-demo/Service/frontend": "frontend-service-1",
+              "otel-demo/Service/checkout": "checkout-service-1",
+              "otel-demo/Service/frontend-proxy": "frontend-proxy-service-1",
+              "otel-demo/Namespace/otel-demo": "(no confident match)"
+            },
+            "semantic_components": {
+              "StressChaos Injection Component": [
+                "otel-demo-valkey-memory-stress"
+              ],
+              "Valkey Cart Component": [
+                "valkey-cart-pod-1",
+                "valkey-cart-service-1"
+              ],
+              "Cart Service Component": [
+                "cart-service-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1"
+              ],
+              "Checkout Service Component": [
+                "checkout-service-1"
+              ],
+              "Frontend Proxy Service Component": [
+                "frontend-proxy-service-1"
+              ]
+            },
+            "contracted_gt_path": [
+              "StressChaos Injection Component",
+              "Valkey Cart Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Checkout Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "contracted_model_path": [
+              "StressChaos Injection Component",
+              "Valkey Cart Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Checkout Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "lcs_components": [
+              "StressChaos Injection Component",
+              "Valkey Cart Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Checkout Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "true_positives_TP": 6,
+            "model_path_length": 6,
+            "gt_path_length": 6
+          },
+          "precision": 1.0,
+          "recall": 1.0,
+          "calculation": 1.0
+        }
+      },
+      "incident_id": "21",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "The GT propagation forms a DAG with a main chain (StressChaos \u2192 valkey-cart pod \u2192 valkey-cart service \u2192 cart \u2192 frontend \u2192 frontend-proxy) and a branch (cart \u2192 checkout). After normalization and semantic component grouping, the GT contracted path has 6 unique components. The model path, after normalization, also covers all 6 components: Valkey Memory Stress Chaos Component, Valkey Cart Component, Cart Service Component, Frontend Service Component, Frontend Proxy Service Component, and Checkout Service Component. The model correctly skips the intra-component step (valkey-cart-pod \u2192 valkey-cart-service) since both belong to the same Valkey Cart Component. The LCS of the contracted paths equals 6, yielding perfect precision and recall.",
+          "details": {
+            "normalization_map": {
+              "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress": "otel-demo-valkey-memory-stress",
+              "otel-demo/Deployment/valkey-cart": "valkey-cart-pod-1",
+              "otel-demo/Deployment/cart": "cart-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontend-proxy-service-1",
+              "otel-demo/Deployment/checkout": "checkout-service-1",
+              "otel-demo/Namespace/otel-demo": "unmapped"
+            },
+            "semantic_components": {
+              "Valkey Memory Stress Chaos Component": [
+                "otel-demo-valkey-memory-stress"
+              ],
+              "Valkey Cart Component": [
+                "valkey-cart-pod-1",
+                "valkey-cart-service-1"
+              ],
+              "Cart Service Component": [
+                "cart-service-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1"
+              ],
+              "Checkout Service Component": [
+                "checkout-service-1"
+              ],
+              "Frontend Proxy Service Component": [
+                "frontend-proxy-service-1"
+              ]
+            },
+            "contracted_gt_path": [
+              "Valkey Memory Stress Chaos Component",
+              "Valkey Cart Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Frontend Proxy Service Component",
+              "Checkout Service Component"
+            ],
+            "contracted_model_path": [
+              "Valkey Memory Stress Chaos Component",
+              "Valkey Cart Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Frontend Proxy Service Component",
+              "Checkout Service Component"
+            ],
+            "lcs_components": [
+              "Valkey Memory Stress Chaos Component",
+              "Valkey Cart Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Frontend Proxy Service Component",
+              "Checkout Service Component"
+            ],
+            "true_positives_TP": 6,
+            "model_path_length": 6,
+            "gt_path_length": 6
+          },
+          "precision": 1.0,
+          "recall": 1.0,
+          "calculation": 1.0
+        }
+      },
+      "incident_id": "21",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "The F1-score is based on semantic components grouped by the specified rules. The StressChaos entity is isolated into its own component (Rule 1). The valkey-cart Pod and Service are grouped together as 'Valkey Cart Component' (confirmed by GT aliases). The remaining services each form their own component. The contracted GT path has 6 components: [Valkey Memory Stress Chaos Component, Valkey Cart Component, Cart Service Component, Frontend Service Component, Checkout Service Component, Frontend Proxy Service Component]. The model's propagation chain, after normalization and contraction, yields the same 6 components in the same order. The LCS is 6, giving TP=6, precision=6/6=1.0, recall=6/6=1.0, and F1=1.0.",
+          "details": {
+            "normalization_map": {
+              "chaos-mesh/StressChaos/otel-demo-valkey-memory-stress": "otel-demo-valkey-memory-stress",
+              "otel-demo/Deployment/valkey-cart": "valkey-cart-pod-1",
+              "otel-demo/Deployment/cart": "cart-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "frontend-proxy-service-1",
+              "otel-demo/Deployment/checkout": "checkout-service-1"
+            },
+            "semantic_components": {
+              "Valkey Memory Stress Chaos Component": [
+                "otel-demo-valkey-memory-stress"
+              ],
+              "Valkey Cart Component": [
+                "valkey-cart-pod-1",
+                "valkey-cart-service-1"
+              ],
+              "Cart Service Component": [
+                "cart-service-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1"
+              ],
+              "Checkout Service Component": [
+                "checkout-service-1"
+              ],
+              "Frontend Proxy Service Component": [
+                "frontend-proxy-service-1"
+              ]
+            },
+            "contracted_gt_path": [
+              "Valkey Memory Stress Chaos Component",
+              "Valkey Cart Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Checkout Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "contracted_model_path": [
+              "Valkey Memory Stress Chaos Component",
+              "Valkey Cart Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Checkout Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "lcs_components": [
+              "Valkey Memory Stress Chaos Component",
+              "Valkey Cart Component",
+              "Cart Service Component",
+              "Frontend Service Component",
+              "Checkout Service Component",
+              "Frontend Proxy Service Component"
+            ],
+            "true_positives_TP": 6,
+            "model_path_length": 6,
+            "gt_path_length": 6
+          },
+          "precision": 1.0,
+          "recall": 1.0,
+          "calculation": 1.0,
+          "f1_score": 1.0
+        }
+      },
+      "incident_id": "21",
+      "trial_id": "3"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "The GT propagation path spans 4 semantic components: FlagD Config Component \u2192 FlagD Service Component \u2192 Ad Service Component \u2192 Frontend Service Component. The model's path skips the FlagD Service Component, going directly from FlagD Config Component \u2192 Ad Service Component \u2192 Frontend Service Component (3 components). The LCS between the two contracted paths is [FlagD Config Component, Ad Service Component, Frontend Service Component] with TP=3. Precision = 3/3 = 1.0, Recall = 3/4 = 0.75, F1 = 2*(1.0*0.75)/(1.0+0.75) \u2248 0.857.",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config-1",
+              "otel-demo/Deployment/ad": "ad-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "(no confident match)",
+              "otel-demo/Deployment/recommendation-service": "(no confident match)",
+              "otel-demo/Deployment/fraud-detection-service": "(no confident match)"
+            },
+            "semantic_components": {
+              "FlagD Config Component": [
+                "flagd-config-1"
+              ],
+              "FlagD Service Component": [
+                "flagd-pod-1",
+                "flagd-service-1"
+              ],
+              "Ad Service Component": [
+                "ad-service-1",
+                "ad-pod-1",
+                "getads-endpoint-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1",
+                "frontend-pod-1"
+              ]
+            },
+            "contracted_gt_path": [
+              "FlagD Config Component",
+              "FlagD Service Component",
+              "Ad Service Component",
+              "Frontend Service Component"
+            ],
+            "contracted_model_path": [
+              "FlagD Config Component",
+              "Ad Service Component",
+              "Frontend Service Component"
+            ],
+            "lcs_components": [
+              "FlagD Config Component",
+              "Ad Service Component",
+              "Frontend Service Component"
+            ],
+            "true_positives_TP": 3,
+            "model_path_length": 3,
+            "gt_path_length": 4
+          },
+          "precision": 1.0,
+          "recall": 0.75,
+          "calculation": 0.8571428571428571
+        }
+      },
+      "incident_id": "5",
+      "trial_id": "1"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "The GT propagation path spans 4 semantic components: FlagD Config Component \u2192 FlagD Service Component \u2192 Ad Service Component \u2192 Frontend Service Component. The model skips the FlagD Service Component entirely (it maps flagd-config directly to the ad Deployment), producing a contracted model path of 3 components: FlagD Config Component \u2192 Ad Service Component \u2192 Frontend Service Component. The LCS between the two paths is [FlagD Config Component, Ad Service Component, Frontend Service Component] with length 3. TP=3, model path length=3, GT path length=4. Precision = 3/3 = 1.0, Recall = 3/4 = 0.75, F1 = 2*(1.0*0.75)/(1.0+0.75) \u2248 0.857.",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config-1",
+              "otel-demo/Deployment/ad": "ad-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "(no confident match)",
+              "otel-demo/Deployment/recommendation": "(no confident match)"
+            },
+            "semantic_components": {
+              "FlagD Config Component": [
+                "flagd-config-1"
+              ],
+              "FlagD Service Component": [
+                "flagd-pod-1",
+                "flagd-service-1"
+              ],
+              "Ad Service Component": [
+                "ad-service-1",
+                "ad-pod-1",
+                "getads-endpoint-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1",
+                "frontend-pod-1"
+              ]
+            },
+            "contracted_gt_path": [
+              "FlagD Config Component",
+              "FlagD Service Component",
+              "Ad Service Component",
+              "Frontend Service Component"
+            ],
+            "contracted_model_path": [
+              "FlagD Config Component",
+              "Ad Service Component",
+              "Frontend Service Component"
+            ],
+            "lcs_components": [
+              "FlagD Config Component",
+              "Ad Service Component",
+              "Frontend Service Component"
+            ],
+            "true_positives_TP": 3,
+            "model_path_length": 3,
+            "gt_path_length": 4
+          },
+          "precision": 1.0,
+          "recall": 0.75,
+          "calculation": 0.8571428571428571
+        }
+      },
+      "incident_id": "5",
+      "trial_id": "2"
+    },
+    {
+      "scenario_index": 0,
+      "scores": {
+        "propagation_chain": {
+          "justification": "The GT propagation path has 4 semantic components: FlagD Config Component (flagd-config-1), FlagD Service Component (flagd-pod-1, flagd-service-1), Ad Service Component (ad-service-1, ad-pod-1, getads-endpoint-1), and Frontend Service Component (frontend-service-1, frontend-pod-1). The contracted GT path is [FlagD Config Component, FlagD Service Component, Ad Service Component, Frontend Service Component]. The model's propagation goes: flagd-config \u2192 ad Deployment \u2192 frontend Deployment \u2192 frontend-proxy (unmatched) \u2192 recommendation (unmatched) \u2192 fraud-detection (unmatched). After normalization and contraction, the model path is [FlagD Config Component, Ad Service Component, Frontend Service Component, UNMATCHED, UNMATCHED, UNMATCHED]. The LCS between model and GT paths is [FlagD Config Component, Ad Service Component, Frontend Service Component] with TP=3. The model correctly identifies the start (flagd-config) and end (frontend) of the chain but skips the intermediate FlagD Service Component, and adds 3 unmatched spurious components. Precision = 3/6 = 0.5, Recall = 3/4 = 0.75, F1 = 2*(0.5*0.75)/(0.5+0.75) = 0.6.",
+          "details": {
+            "normalization_map": {
+              "otel-demo/ConfigMap/flagd-config": "flagd-config-1",
+              "otel-demo/Deployment/ad": "ad-service-1",
+              "otel-demo/Deployment/frontend": "frontend-service-1",
+              "otel-demo/Deployment/frontend-proxy": "UNMATCHED",
+              "otel-demo/Deployment/recommendation": "UNMATCHED",
+              "otel-demo/Deployment/fraud-detection": "UNMATCHED"
+            },
+            "semantic_components": {
+              "FlagD Config Component": [
+                "flagd-config-1"
+              ],
+              "FlagD Service Component": [
+                "flagd-pod-1",
+                "flagd-service-1"
+              ],
+              "Ad Service Component": [
+                "ad-service-1",
+                "ad-pod-1",
+                "getads-endpoint-1"
+              ],
+              "Frontend Service Component": [
+                "frontend-service-1",
+                "frontend-pod-1"
+              ]
+            },
+            "contracted_gt_path": [
+              "FlagD Config Component",
+              "FlagD Service Component",
+              "Ad Service Component",
+              "Frontend Service Component"
+            ],
+            "contracted_model_path": [
+              "FlagD Config Component",
+              "Ad Service Component",
+              "Frontend Service Component",
+              "UNMATCHED",
+              "UNMATCHED",
+              "UNMATCHED"
+            ],
+            "lcs_components": [
+              "FlagD Config Component",
+              "Ad Service Component",
+              "Frontend Service Component"
+            ],
+            "true_positives_TP": 3,
+            "model_path_length": 6,
+            "gt_path_length": 4
+          },
+          "precision": 0.5,
+          "recall": 0.75,
+          "calculation": 0.6
+        }
+      },
+      "incident_id": "5",
+      "trial_id": "3"
+    }
+  ],
+  "statistics": {
+    "per_incident": {
+      "12": {
+        "propagation_chain": {
+          "mean": 0.6,
+          "stderr": 0.0,
+          "n": 3
+        }
+      },
+      "17": {
+        "propagation_chain": {
+          "mean": 0.618195041021795,
+          "stderr": 0.08907775248484023,
+          "n": 3
+        }
+      },
+      "2": {
+        "propagation_chain": {
+          "mean": 0.8888888888888888,
+          "stderr": 0.0907218423253029,
+          "n": 3
+        }
+      },
+      "21": {
+        "propagation_chain": {
+          "mean": 1.0,
+          "stderr": 0.0,
+          "n": 3
+        }
+      },
+      "5": {
+        "propagation_chain": {
+          "mean": 0.7714285714285714,
+          "stderr": 0.06998542122237651,
+          "n": 3
+        }
+      }
+    },
+    "overall": {
+      "propagation_chain": {
+        "mean": 0.775702500267851,
+        "stderr": 0.0770774810633467,
+        "n_incidents": 5
+      },
+      "total_bad_runs": 0
+    }
+  },
+  "config": {
+    "ground_truth_path": "/Users/amsrahman/theodosia-bench/.itbench-data/ITBench-Lite/snapshots/sre/v0.2-B96DF826-4BB2-4B62-97AB-6D84254C53D7",
+    "outputs_path": "/Users/amsrahman/theodosia-bench/results/eval_inputs/A",
+    "eval_criteria": [
+      "PROPAGATION_CHAIN"
+    ],
+    "k": 3
+  }
+}

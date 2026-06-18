@@ -1,0 +1,62 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "The flagd-config ConfigMap was updated at 2025-12-15T17:48:35Z with failure flags enabled (productCatalogFailure and recommendationCacheFailure both set to 'on'). This is the root cause that triggered the cascade of failures."
+    },
+    {
+      "name": "otel-demo/Deployment/product-catalog",
+      "contributing_factor": false,
+      "reasoning": "Product-catalog deployment was rolled out at 17:48:35-36 in response to the flagd-config change. The service itself is healthy but experiences failures due to the enabled failure flag in flagd. This is not an independent cause but a consequence of the flagd-config change."
+    },
+    {
+      "name": "otel-demo/Deployment/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Recommendation deployment was rolled out at 17:48:36 in response to the flagd-config change. The service itself is healthy but experiences cache failures due to the enabled failure flag in flagd. This is not an independent cause but a consequence of the flagd-config change."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend service depends on product-catalog and recommendation services. It experiences failures when calling these downstream services due to their flag-induced failures. This is a victim of the upstream failures, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy is the entry point that proxies requests to the frontend service. The RequestErrorRate alert fires on frontend-proxy because it observes the failures propagated from product-catalog and recommendation services through the frontend. This is the surface-level symptom, not the root cause."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/product-catalog",
+      "condition": "productCatalogFailure flag set to 'on'",
+      "effect": "Product-catalog service fails when requests come in for certain products, causing failures in service responses"
+    },
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/recommendation",
+      "condition": "recommendationCacheFailure flag set to 'on'",
+      "effect": "Recommendation service cache failures, causing service to fail when returning recommendations"
+    },
+    {
+      "source": "otel-demo/Deployment/product-catalog",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "Product-catalog service returns failures",
+      "effect": "Frontend service calls to product-catalog fail, causing request errors in downstream paths that depend on product data"
+    },
+    {
+      "source": "otel-demo/Deployment/recommendation",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "Recommendation service returns failures",
+      "effect": "Frontend service calls to recommendation fail, causing request errors in downstream paths that depend on recommendations"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "Frontend service experiences errors from downstream services",
+      "effect": "Frontend-proxy observes increased error rates in proxied requests, triggering RequestErrorRate alert"
+    }
+  ],
+  "alerts_explained": []
+}

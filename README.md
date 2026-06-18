@@ -11,25 +11,30 @@ tools, same prompt.
 
 ## Headline result
 
-ITBench SRE incident diagnosis, `claude-haiku-4-5`, 5 scenarios x 3 trials per arm.
-`pass^k` is the fraction of scenarios solved on all three trials (consistency).
+ITBench SRE incident diagnosis, `claude-haiku-4-5`, 5 scenarios x 3 trials per arm,
+scored by ITBench's **own** LLM judge (`itbench_evaluations`, unmodified). `pass^k` is the
+fraction of scenarios solved on all three trials (consistency).
 
-| | root-cause pass@1 | pass^k | propagation F1 | invalid transitions |
-|---|---|---|---|---|
-| A: raw prompted agent | 0.80 | 0.60 | 0.13 | n/a |
-| **B: same agent, procedure gated** | **0.93** | **0.80** | **0.31** | **0** |
+| | root-cause pass@1 | pass^k | entity F1 | propagation | reasoning |
+|---|---|---|---|---|---|
+| **A: raw prompted agent** | **0.93** | **0.80** | **0.978** | **0.776** | **0.867** |
+| B: same agent, procedure gated | 0.80 | 0.60 | 0.889 | 0.697 | 0.633 |
 
-The gated agent wins on every metric, with a 100% completion rate and zero out-of-order
-calls. Full numbers and caveats in [RESULTS.md](RESULTS.md); the narrative writeup with
-examples is in [docs/writeup.md](docs/writeup.md).
+On this set, enforcing the procedure did not improve diagnosis quality; the raw agent is
+slightly ahead. An earlier version of this README claimed the opposite (gated wins every
+metric); that was an artifact of a custom scorer that enforced entity `kind` labels, and
+it is retracted. What holds independent of the score is the audit trail: a gated run is a
+typed, machine-checkable transition log, and a skipped required step is impossible by
+construction. Full numbers, the retraction, and the per-trial judge output are in
+[RESULTS.md](RESULTS.md); the narrative writeup is in [docs/writeup.md](docs/writeup.md).
 
 ## What is here
 
 Two benchmark suites, same question, different domains:
 
 - **ITBench SRE** (`itbench/`): root-cause diagnosis on injected-fault incidents
-  (OpenTelemetry Demo on Kubernetes), scored by a deterministic re-implementation of
-  ITBench's metrics. No LLM judge. This is the active suite.
+  (OpenTelemetry Demo on Kubernetes), scored by ITBench's own `itbench_evaluations` judge.
+  This is the active suite.
 - **tau2 procedures** (`harness/`, `fsm/`): the retail and telecom customer-service
   policies from [tau2-bench](https://github.com/sierra-research/tau2-bench) as enforced
   FSMs. The retail study found a real pass^1 uplift from enforcement
@@ -67,27 +72,29 @@ python -m itbench.run_pilot --backend gemini --model gemini-2.5-flash
 ```
 
 Each run records the full decision trace: every step, every refusal with the valid
-action set, every recorded hypothesis, the diagnosis, the deterministic score, and token
-usage.
+action set, every recorded hypothesis, the diagnosis, and token usage. Scoring is a
+separate step that runs ITBench's own evaluator over the recorded diagnoses.
 
 ## Findings so far
 
-- **Procedure enforcement raises consistency and chain quality** more than peak accuracy,
-  on a mid-tier model, with the gate surfaced through Theodosia's real server prompt.
-- **The benefit tracks model capability.** A 7B drives the machine but never concludes;
-  a mid model gains the most; a model that already self-structures gains less. The gate
-  enforces ordering, not the judgment to stop.
-- **Surface the phases in the MCP server prompt, not a paraphrase.** The hand-written
-  version left the gain on the table; the server's own `instructions` (which state when
-  the terminal action becomes reachable) unlocked it.
-- **The audit trail holds at every tier.** A gated run is a typed, machine-checkable
-  transition log, and a skipped required step is impossible by construction. This is true
-  even where the accuracy gain is zero, so it does not depend on the model being good.
+- **On this pilot, procedure enforcement did not improve diagnosis quality.** Under
+  ITBench's own judge the gated agent is slightly behind the raw agent on every metric.
+  The regression traces to two judgment failures the gate cannot fix: over-listing
+  contributing factors (precision cost) and blaming control-plane noise instead of the
+  injected fault (attention cost). The gate enforces ordering, not judgment.
+- **A custom scorer manufactured the opposite result.** Enforcing entity `kind` labels in
+  a local re-implementation flipped the sign. Only the benchmark's authoritative scorer is
+  trustworthy. This is the central methodological lesson of the pilot.
+- **The audit trail holds regardless of the score.** A gated run is a typed,
+  machine-checkable transition log, and a skipped required step is impossible by
+  construction. This does not depend on the gated arm scoring higher, and here it does not.
+- **The gate teaches traversal, not termination.** A 7B drives the machine cleanly but
+  never concludes; the gate enforces ordering, it cannot supply the judgment to stop.
 
 ## Layout
 
 ```
-itbench/    ITBench SRE harness: FSM, both arms, deterministic scorer, runner
+itbench/    ITBench SRE harness: FSM, both arms, runner, ITBench-judge aggregator
 fsm/        per-domain policy-as-FSM Burr graphs (tau2)
 harness/    tau2 agent adapter routing tool selection through Theodosia
 results/    run outputs (pilot.json is the canonical ITBench A/B)
@@ -99,8 +106,9 @@ ITBENCH_FSM.md / ITBENCH_INTROSPECTION.md / SETUP.md
 ## Honest scope
 
 Preliminary. Five scenarios, three trials: the gaps are directional, not
-significance-tested. Diagnosis only, offline snapshots, deterministic scorer (not
-ITBench's hosted judge). See [RESULTS.md](RESULTS.md) for the full limitations.
+significance-tested, and on this set they favor the raw agent. Diagnosis only, offline
+snapshots, scored by ITBench's own LLM judge. The next step is the full 35 scenarios at
+higher k. See [RESULTS.md](RESULTS.md) for the full limitations and the scoring retraction.
 
 ## Related
 

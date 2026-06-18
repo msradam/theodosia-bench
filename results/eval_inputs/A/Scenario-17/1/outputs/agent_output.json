@@ -1,0 +1,73 @@
+{
+  "entities": [
+    {
+      "name": "chaos-mesh/NetworkChaos/otel-demo-product-catalog-network-delay",
+      "contributing_factor": true,
+      "reasoning": "Root cause: Network delay chaos was actively applied to product-catalog pods starting at 2025-12-15 16:28:00 UTC. This is the only injected fault. All downstream alerts are cascading effects of this network injection."
+    },
+    {
+      "name": "otel-demo/Deployment/product-catalog",
+      "contributing_factor": false,
+      "reasoning": "Direct victim of chaos injection: experiences artificial network latency from NetworkChaos. Failure is entirely explained by the upstream chaos object. Not an independent contributing factor."
+    },
+    {
+      "name": "otel-demo/Deployment/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Experiences NoRequestsDetected alerts because it calls product-catalog which is experiencing network delays and timing out. Failure propagates from product-catalog via service call dependency. Not independent."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "Experiences RequestErrorRate and RequestLatency because it directly calls product-catalog and recommendation-service (which calls product-catalog), both impacted by chaos. Failure is entirely explained by downstream product-catalog latency."
+    },
+    {
+      "name": "otel-demo/Deployment/checkout",
+      "contributing_factor": false,
+      "reasoning": "Experiences RequestLatency due to product-catalog delays propagating through frontend call paths. Frontend calls checkout; checkout calls product-catalog. Failure is secondary effect of product-catalog chaos."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Surface alert: experiences RequestErrorRate because it proxies requests to frontend, which is degraded due to product-catalog chaos. This is the symptom, not a cause. Failure originates upstream."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "chaos-mesh/NetworkChaos/otel-demo-product-catalog-network-delay",
+      "target": "otel-demo/Deployment/product-catalog",
+      "condition": "NetworkChaos applied with network delay to product-catalog pods",
+      "effect": "product-catalog responses become slow/timeout; PodNetworkChaos events recorded on pods"
+    },
+    {
+      "source": "otel-demo/Deployment/product-catalog",
+      "target": "otel-demo/Deployment/recommendation",
+      "condition": "recommendation-service calls product-catalog service",
+      "effect": "recommendation receives timeouts from slow product-catalog; unable to complete requests; NoRequestsDetected alert fires at 18:00 UTC"
+    },
+    {
+      "source": "otel-demo/Deployment/product-catalog",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "frontend directly calls product-catalog service (path: frontend -> product-catalog)",
+      "effect": "frontend receives slow responses from product-catalog; RequestErrorRate and RequestLatency alerts fire at 17:55-17:59 UTC"
+    },
+    {
+      "source": "otel-demo/Deployment/recommendation",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "frontend calls recommendation-service which calls product-catalog",
+      "effect": "frontend receives failures/timeouts from recommendation due to product-catalog delays; contributes to frontend RequestErrorRate"
+    },
+    {
+      "source": "otel-demo/Deployment/product-catalog",
+      "target": "otel-demo/Deployment/checkout",
+      "condition": "checkout calls product-catalog (via frontend -> checkout -> product-catalog path)",
+      "effect": "checkout experiences latency; RequestLatency alert fires at 17:55 UTC"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "frontend-proxy proxies requests to frontend which is experiencing errors and latency",
+      "effect": "frontend-proxy observes RequestErrorRate from degraded frontend; alert fires at 17:35 UTC (first and most prominent alert with 40 occurrences)"
+    }
+  ],
+  "alerts_explained": []
+}

@@ -1,0 +1,89 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "Feature flag configuration was changed to enable cartFailure (defaultVariant='on'), injecting a fault that causes the cart service to fail all requests. This is the root cause of the incident."
+    },
+    {
+      "name": "otel-demo/Deployment/cart",
+      "contributing_factor": false,
+      "reasoning": "Cart service itself is healthy and properly deployed, but fails requests due to the enabled cartFailure flag in flagd-config. The service's behavior is controlled by the feature flag, so cart's failure is a consequence of the flag injection, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend calls cart service and receives errors due to the injected cartFailure flag. Frontend error rate is a downstream symptom of cart's configured failure, not an independent contributing factor."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy routes requests to frontend and observes errors propagating up from cart failures. The error rate alert on frontend-proxy is a symptom of the downstream cart failure, not a contributing cause."
+    },
+    {
+      "name": "otel-demo/Deployment/checkout",
+      "contributing_factor": false,
+      "reasoning": "Checkout service depends on cart for cart operations and receives errors due to the injected cartFailure flag. Checkout errors are a cascading symptom of cart's failure, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Deployment/fraud-detection",
+      "contributing_factor": false,
+      "reasoning": "Fraud-detection alerts appear as a cascading effect from the overall request error propagation through the system. The service itself is healthy; its error rate reflects downstream impacts of the cart failure."
+    },
+    {
+      "name": "otel-demo/Deployment/ad",
+      "contributing_factor": false,
+      "reasoning": "Ad service error rate is a symptom of request failures cascading through the frontend and into ad service calls. This is a downstream effect of the cart service failure, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Deployment/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Recommendation service error rate reflects cascading failures from the root cart service issue. The service is healthy but experiences elevated error rates due to downstream propagation."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/cart",
+      "condition": "cartFailure flag set to 'on' in flagd-config",
+      "effect": "Cart service begins failing all requests, returning errors to all callers"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "Frontend makes calls to cart service for user shopping cart operations",
+      "effect": "Frontend receives cart errors, increasing its request error rate (24 requests/sec to cart)"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "Frontend-proxy routes all frontend traffic and observes frontend's error state",
+      "effect": "Frontend-proxy detects elevated error rates from frontend, triggering RequestErrorRate alert at 17:30:49 (first alert)"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Deployment/checkout",
+      "condition": "Checkout depends on cart for cart operations (via frontend -> checkout -> cart call chain)",
+      "effect": "Checkout receives errors when attempting to interact with cart service"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/ad",
+      "condition": "Frontend calls ad service; overall request throughput and error context affects ad service health",
+      "effect": "Ad service error rate increases as request volume from frontend continues but with elevated error context (alert at 17:35:49)"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/fraud-detection",
+      "condition": "Fraud-detection processes payment and order events that are impacted by cart failures",
+      "effect": "Fraud-detection error rate rises due to cascading failures from cart (alert at 17:33:49)"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/recommendation",
+      "condition": "Recommendation service is called by frontend; overall error rates propagate through the call graph",
+      "effect": "Recommendation service error rate increases as part of the cascading failure pattern (alert at 17:39:49)"
+    }
+  ],
+  "alerts_explained": []
+}

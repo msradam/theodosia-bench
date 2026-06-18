@@ -1,0 +1,67 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "The flagd-config ConfigMap was modified at 2025-12-15 17:47:32, changing the adFailure feature flag from defaultVariant='off' to defaultVariant='on'. This is the injected fault that caused the ad service to fail. This is the root cause - an explicit feature flag injection."
+    },
+    {
+      "name": "otel-demo/Deployment/ad",
+      "contributing_factor": false,
+      "reasoning": "The ad service deployment failure is a direct consequence of the flagd-config change. The ad pods respect the adFailure flag from flagd and return failures. The deployment itself restarted at 17:47:33 as a reaction to the config change, not as a primary cause. The failure is explained by the flagd-config change."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend service error rate increases because it calls ad service which is now failing due to the adFailure flag being enabled. This is a direct propagation of the ad service failure, not an independent root cause."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy error rate increases because frontend is returning errors (due to ad failures). This is downstream propagation of the ad service failure."
+    },
+    {
+      "name": "otel-demo/Deployment/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Recommendation service error rate increase is a downstream effect of the ad service failure propagating through the service call chain."
+    },
+    {
+      "name": "otel-demo/Deployment/fraud-detection",
+      "contributing_factor": false,
+      "reasoning": "Fraud-detection service error rate is affected by the cascading failures from ad service failures."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/ad",
+      "condition": "adFailure flag set to 'on'",
+      "effect": "ad service starts returning errors on all requests; ad pods are restarted via rolling update at 17:47:33"
+    },
+    {
+      "source": "otel-demo/Deployment/ad",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "frontend calls ad service",
+      "effect": "frontend receives errors from ad; frontend RequestErrorRate alert fires at 17:50:58; frontend error rate exceeds threshold"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "frontend-proxy routes to frontend",
+      "effect": "frontend-proxy receives errors from frontend; RequestErrorRate alert fires at 17:31:58 (38min duration, longest alert)"
+    },
+    {
+      "source": "otel-demo/Deployment/ad",
+      "target": "otel-demo/Deployment/recommendation",
+      "condition": "recommendation service may call ad or share request paths",
+      "effect": "recommendation RequestErrorRate alert fires at 17:39:58 (30min duration)"
+    },
+    {
+      "source": "otel-demo/Deployment/ad",
+      "target": "otel-demo/Deployment/fraud-detection",
+      "condition": "fraud-detection processes requests affected by ad failures",
+      "effect": "fraud-detection RequestErrorRate alert fires at 17:38:58 (23min duration)"
+    }
+  ],
+  "alerts_explained": []
+}

@@ -1,0 +1,95 @@
+{
+  "entities": [
+    {
+      "name": "otel-demo/ConfigMap/flagd-config",
+      "contributing_factor": true,
+      "reasoning": "Root cause: The flagd-config ConfigMap was modified at 2025-12-15 17:46:18 UTC by OpenAPI-Generator, changing the cartFailure feature flag from defaultVariant='off' to defaultVariant='on'. This forced all cart-service requests to fail, triggering a cascade of errors throughout the dependent services."
+    },
+    {
+      "name": "otel-demo/Deployment/cart",
+      "contributing_factor": false,
+      "reasoning": "Cart service itself is healthy; it is forced to fail due to the cartFailure flag being enabled in the flagd-config ConfigMap. Its failures are a symptom, not an independent cause."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend-proxy",
+      "contributing_factor": false,
+      "reasoning": "Frontend-proxy RequestErrorRate alert (first_seen 17:30:49, last_seen 17:59:49) is a downstream victim. It experiences errors because frontend service (which it proxies to) calls cart-service, and those requests fail due to the enabled cartFailure flag."
+    },
+    {
+      "name": "otel-demo/Deployment/checkout",
+      "contributing_factor": false,
+      "reasoning": "Checkout RequestErrorRate alert (first_seen 17:50:49) is triggered when checkout attempts to call cart-service, which fails due to the enabled cartFailure flag. This is a derived symptom."
+    },
+    {
+      "name": "otel-demo/Deployment/fraud-detection",
+      "contributing_factor": false,
+      "reasoning": "Fraud-detection RequestErrorRate alert (first_seen 17:33:49, last_seen 17:59:49) is triggered by downstream service failures, likely from transaction processing failures caused by cart failures in the checkout flow."
+    },
+    {
+      "name": "otel-demo/Deployment/ad",
+      "contributing_factor": false,
+      "reasoning": "Ad service RequestErrorRate alert (first_seen 17:35:49, last_seen 17:54:49) is triggered when frontend (which calls ad-service) itself experiences errors propagating up from cart-service failures."
+    },
+    {
+      "name": "otel-demo/Deployment/recommendation",
+      "contributing_factor": false,
+      "reasoning": "Recommendation service RequestErrorRate alert (first_seen 17:39:49, last_seen 17:59:49) is triggered when frontend calls recommendation-service while frontend itself is experiencing cascading errors from cart-service failures."
+    },
+    {
+      "name": "otel-demo/Deployment/frontend",
+      "contributing_factor": false,
+      "reasoning": "Frontend RequestErrorRate alert (first_seen 17:49:49, single occurrence) is a downstream symptom. Frontend directly calls cart-service and experiences errors when cart fails due to the enabled cartFailure flag."
+    }
+  ],
+  "propagations": [
+    {
+      "source": "otel-demo/ConfigMap/flagd-config",
+      "target": "otel-demo/Deployment/cart",
+      "condition": "cartFailure flag enabled in flagd-config at 17:46:18 UTC",
+      "effect": "Cart service forced to fail all requests"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "Frontend calls cart-service to manage shopping cart",
+      "effect": "Frontend receives errors from cart-service failures, raising error rate"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Deployment/checkout",
+      "condition": "Checkout service calls cart-service during transaction processing",
+      "effect": "Checkout transactions fail when cart-service returns errors"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/frontend-proxy",
+      "condition": "Frontend-proxy routes requests to frontend service",
+      "effect": "Frontend-proxy observes high error rate from failed frontend requests (RequestErrorRate alert first_seen 17:30:49)"
+    },
+    {
+      "source": "otel-demo/Deployment/cart",
+      "target": "otel-demo/Deployment/fraud-detection",
+      "condition": "Fraud-detection processes transaction events from checkout, which depends on cart",
+      "effect": "Fraud-detection receives errors from failed checkout transactions (RequestErrorRate alert first_seen 17:33:49)"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/ad",
+      "condition": "Frontend calls ad-service to fetch advertisements",
+      "effect": "Ad-service requests are impacted when frontend error rate increases (RequestErrorRate alert first_seen 17:35:49)"
+    },
+    {
+      "source": "otel-demo/Deployment/frontend",
+      "target": "otel-demo/Deployment/recommendation",
+      "condition": "Frontend calls recommendation-service for product recommendations",
+      "effect": "Recommendation-service requests are impacted by elevated frontend error rate (RequestErrorRate alert first_seen 17:39:49)"
+    },
+    {
+      "source": "otel-demo/Deployment/checkout",
+      "target": "otel-demo/Deployment/frontend",
+      "condition": "Frontend serves checkout page and handles checkout requests",
+      "effect": "Checkout errors propagate back to frontend RequestErrorRate alert (first_seen 17:49:49)"
+    }
+  ],
+  "alerts_explained": []
+}
