@@ -32,17 +32,22 @@ def _params(fn: Any) -> list[tuple[str, str]]:
     return out
 
 
-def action_signatures() -> str:
-    """Per-action input fields, the same argument information Arm A's typed tool
-    schemas carry, surfaced for the single `step` tool so the gated agent is not made
-    to guess each action's arguments."""
-    fns = {"start": start, **ACTIONS}
-    lines = ["Each action's input fields (pass them in `inputs`):"]
-    for name, fn in fns.items():
-        ps = [(n, t) for n, t in _params(fn) if n != "propagation_chain"]
-        sig = ", ".join(f"{n} ({t})" for n, t in ps) or "(no inputs)"
-        lines.append(f"  {name}: {sig}")
-    return "\n".join(lines)
+def _action_sig(name: str) -> str:
+    """`name(field: type, ...)` for one action, the same argument information Arm A's
+    typed tool schemas carry."""
+    fn = {"start": start, **ACTIONS}.get(name)
+    if fn is None:
+        return name
+    ps = [(n, t) for n, t in _params(fn) if n != "propagation_chain"]
+    return f"{name}({', '.join(f'{n}: {t}' for n, t in ps)})"
+
+
+def render_reachable(valid: list[str]) -> str:
+    """Annotate each reachable action with its input fields. This rides along with
+    `valid_next_actions` on every step result and every refusal, so the agent learns
+    how to call an action exactly when the action becomes reachable, with no upfront
+    catalog dump."""
+    return "\n".join(f"  - {_action_sig(a)}" for a in valid)
 
 
 def graph_map() -> str:
@@ -103,19 +108,20 @@ def _observation_from(data: Any) -> str:
 
 def format_step_result(data: Any, show_state: bool) -> str:
     valid = getattr(data, "valid_next_actions", None) or []
+    reachable = render_reachable(valid)
     if getattr(data, "error", None):
-        # Surface Theodosia's own structured refusal verbatim; do not editorialize
-        # (that would teach the machine semantics the C0/C1/C2 surfacing controls).
+        # Surface Theodosia's own structured refusal verbatim; the reachable set is the
+        # machine telling the agent what it may do and how, not a task hint.
         msg = (
             getattr(data, "message", None)
             or getattr(data, "error_message", None)
             or data.error
         )
-        out = f"{data.error}: {msg}\nvalid_next_actions: {valid}"
+        out = f"{data.error}: {msg}\nvalid_next_actions:\n{reachable}"
     else:
         out = _observation_from(data)
         if valid:
-            out += f"\n\nReachable next actions: {valid}"
+            out += f"\n\nReachable next actions (with input fields):\n{reachable}"
         hint = getattr(data, "next_hint", None) or ""
         if hint:
             out += f"\nHint: {hint}"

@@ -32,12 +32,7 @@ from theodosia import mount
 
 from .driver import run_query
 from .fsm_sre import build_sre_app
-from .machinery import (
-    ACTION_NAMES,
-    action_signatures,
-    format_step_result,
-    machinery_block,
-)
+from .machinery import ACTION_NAMES, format_step_result, machinery_block
 from .prompt import USER_PROMPT, WORKFLOW
 from .sre_mcp import make_sre_server
 
@@ -79,9 +74,9 @@ async def run_arm_b(
 
     async with Client(fsm_server) as fsm_client:
         step_desc = (
-            "Take one transition of the state machine. Calling an action that is not "
-            "reachable returns an invalid_transition error with the valid action set.\n\n"
-            + action_signatures()
+            "Take one transition of the state machine. Each result lists the actions "
+            "reachable next with their input fields; call only those. An unreachable "
+            "action returns an invalid_transition error with the valid action set."
         )
 
         @tool("step", step_desc, step_schema)
