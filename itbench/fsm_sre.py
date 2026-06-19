@@ -31,10 +31,16 @@ from burr.core import ApplicationBuilder, Condition, State, action
 
 from theodosia import call_upstream
 
+from .tools import MAX_CHARS
+
 OBSERVE = "sre"  # upstream server name bound to ScenarioTools
 
 
-def _trunc(value: object, limit: int = 4000) -> str:
+def _trunc(value: object, limit: int = MAX_CHARS) -> str:
+    # The upstream tools already cap output at MAX_CHARS. Match that here so the gated
+    # agent sees exactly what the raw agent sees; an earlier 4000-char cap silently
+    # discarded a third of every observation, including injected-fault evidence that
+    # lives past the 4000 mark on the deep-context tools.
     text = str(value)
     return text if len(text) <= limit else text[:limit] + "...[truncated]"
 
