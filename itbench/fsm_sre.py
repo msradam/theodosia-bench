@@ -12,13 +12,20 @@ whose six-phase ReAct procedure is:
     5 Causal Chain        -> build the propagation chain
     6 Conclusion          -> output the diagnosis
 
-The graph is cyclic, not linear. Phase 3 (`record_hypothesis`) is reachable once both
-Phase 1 (topology examined) and Phase 2 (alerts read) are done. Phase 4 evidence tools
-are reachable once a hypothesis exists. Crucially, `record_hypothesis` stays reachable
-throughout Phase 4, so the agent can refute its current hypothesis and form a new one,
-which is the loop the shipped prompt mandates ("Validate or refute each hypothesis",
-"Do not jump to conclusions"). REPORT is reachable only after evidence has been
-gathered.
+Faithfulness means the reachable set at each point matches what genuinely makes sense to
+do, not the typographic order of the six paragraphs. The prose phases are a narration;
+the workflow is a circuit. So the gates encode real preconditions, not phase numbers:
+
+  - Observing the system (alerts, topology, what-changed, events) is always reachable.
+    "Check what recently changed" is a primary localization move per the prompt preamble,
+    so `k8s_spec_change_analysis` is an opening move, not a late evidence step.
+  - Drilling a specific entity (metrics, traces, spec, context) needs you to have observed
+    the system first (so you have an entity to inspect). Inspecting entities is how you
+    form a hypothesis, so it is not gated behind one.
+  - `record_hypothesis` is reachable once you have observed something, and stays reachable
+    (the refutation loop the prompt mandates: "validate or refute each hypothesis").
+  - `submit_diagnosis` is the one genuine terminal gate: a hypothesis validated by
+    evidence. Conclude only after investigating.
 
 The observability tools live in the action bodies and reach the snapshot through
 `call_upstream`; the model sees only Theodosia's `step` interface. Gates are conditions
@@ -151,25 +158,33 @@ async def submit_diagnosis(
     )
 
 
-# precondition per action, as a Burr state predicate over real observed state
+# Precondition per action, as a Burr state predicate over real observed state. Each gate
+# encodes a genuine precondition (what must be true to sensibly take the action), not the
+# narrative order of the prose phases. The workflow is a circuit, not a linear pipeline:
+# everything that makes sense to do is reachable, and only real preconditions gate.
 ALWAYS = "True"
+OBSERVED = "context or symptoms"  # you have looked at the system and know some entities
 PRECONDITION = {
-    # Phase 1 / Phase 2: discovery, always reachable
+    # Observe the system. Valid at any time, including as opening moves. "What recently
+    # changed" is a primary localization move (per the prompt preamble), not a late step.
     "alert_summary": ALWAYS,
     "alert_analysis": ALWAYS,
     "build_topology": ALWAYS,
     "topology_analysis": ALWAYS,
-    # Phase 3: hypothesis requires topology examined AND alerts read
-    "record_hypothesis": "context and symptoms",
-    # Phase 4: evidence requires a standing hypothesis (loop re-enters Phase 3 freely)
-    "get_metric_anomalies": "hypothesized",
-    "get_trace_error_tree": "hypothesized",
-    "event_analysis": "hypothesized",
-    "get_k8_spec": "hypothesized",
-    "k8s_spec_change_analysis": "hypothesized",
-    "get_context_contract": "hypothesized",
-    # Phase 6: report requires evidence actually gathered
-    "submit_diagnosis": "evidence",
+    "k8s_spec_change_analysis": ALWAYS,
+    "event_analysis": ALWAYS,
+    # Drill a specific entity. Needs you to have observed the system first, so you have an
+    # entity to inspect. Inspecting entities is how you form a hypothesis, so it cannot be
+    # gated behind one.
+    "get_metric_anomalies": OBSERVED,
+    "get_trace_error_tree": OBSERVED,
+    "get_k8_spec": OBSERVED,
+    "get_context_contract": OBSERVED,
+    # Record a hypothesis once you have observed something to hypothesize about.
+    # Re-callable: this is the refutation loop.
+    "record_hypothesis": OBSERVED,
+    # The one genuine terminal gate: conclude only with a hypothesis validated by evidence.
+    "submit_diagnosis": "hypothesized and evidence",
 }
 
 ACTIONS = {
