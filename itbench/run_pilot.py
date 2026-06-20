@@ -177,7 +177,7 @@ async def main() -> None:
     ap.add_argument(
         "--machinery",
         default="faithful",
-        choices=["C0", "C1", "C2", "faithful"],
+        choices=["C0", "C1", "C2", "faithful", "stateful"],
         help="Arm B machinery-visibility condition",
     )
     ap.add_argument("--backend", default="claude", choices=["claude", "mlx", "gemini"])

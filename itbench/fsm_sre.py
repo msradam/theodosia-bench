@@ -51,30 +51,42 @@ def _trunc(value: object, limit: int = MAX_CHARS) -> str:
     return text if len(text) <= limit else text[:limit] + "...[truncated]"
 
 
+def _ev(state: State, r: object, action: str, target: str) -> dict:
+    """Update dict for an evidence action: set the transient observation and append a
+    compact finding to the accumulating evidence log (the machine's working memory)."""
+    snippet = " ".join(str(r)[:240].split())
+    entry = {"action": action, "target": target, "finding": snippet}
+    return {
+        "observation": _trunc(r),
+        "evidence": True,
+        "evidence_log": [*(state.get("evidence_log") or []), entry],
+    }
+
+
 # Phase 2 - Symptom Analysis: read firing alerts
-@action(reads=[], writes=["observation", "symptoms"])
+@action(reads=["evidence_log"], writes=["observation", "symptoms", "evidence_log"])
 async def alert_summary(state: State) -> State:
     r = await call_upstream(OBSERVE, "alert_summary", {})
-    return state.update(observation=_trunc(r), symptoms=True)
+    return state.update(symptoms=True, **_ev(state, r, "alert_summary", ""))
 
 
-@action(reads=[], writes=["observation", "symptoms"])
+@action(reads=["evidence_log"], writes=["observation", "symptoms", "evidence_log"])
 async def alert_analysis(state: State, group_by: str = "", limit: int = 50) -> State:
     args: dict[str, object] = {"limit": limit}
     if group_by:
         args["group_by"] = group_by
     r = await call_upstream(OBSERVE, "alert_analysis", args)
-    return state.update(observation=_trunc(r), symptoms=True)
+    return state.update(symptoms=True, **_ev(state, r, "alert_analysis", group_by))
 
 
 # Phase 1 - Context Discovery: examine topology / service dependencies
-@action(reads=[], writes=["observation"])
+@action(reads=["evidence_log"], writes=["observation", "evidence_log"])
 async def build_topology(state: State) -> State:
     r = await call_upstream(OBSERVE, "build_topology", {})
-    return state.update(observation=_trunc(r))
+    return state.update(**_ev(state, r, "build_topology", ""))
 
 
-@action(reads=[], writes=["observation", "context"])
+@action(reads=["evidence_log"], writes=["observation", "context", "evidence_log"])
 async def topology_analysis(
     state: State, entity: str = "", mode: str = "service_context", hops: int = 2
 ) -> State:
@@ -82,15 +94,19 @@ async def topology_analysis(
     if entity:
         args["entity"] = entity
     r = await call_upstream(OBSERVE, "topology_analysis", args)
-    return state.update(observation=_trunc(r), context=True)
+    return state.update(context=True, **_ev(state, r, "topology_analysis", entity))
 
 
 # Phase 3 - Hypothesis Generation (re-callable: this is the refutation loop)
-@action(reads=[], writes=["observation", "hypothesized", "candidates"])
+@action(
+    reads=["hypotheses"],
+    writes=["observation", "hypothesized", "candidates", "hypotheses"],
+)
 async def record_hypothesis(
     state: State, entities: list | None = None, rationale: str = ""
 ) -> State:
     candidates = entities or []
+    hyp = {"entities": candidates, "rationale": rationale}
     return state.update(
         observation=(
             f"Hypothesis recorded: {candidates}. Now gather Phase 4 evidence "
@@ -99,47 +115,48 @@ async def record_hypothesis(
         ),
         hypothesized=True,
         candidates=candidates,
+        hypotheses=[*(state.get("hypotheses") or []), hyp],
     )
 
 
 # Phase 4 - Evidence Collection Loop
-@action(reads=[], writes=["observation", "evidence"])
+@action(reads=["evidence_log"], writes=["observation", "evidence", "evidence_log"])
 async def get_metric_anomalies(state: State, k8_object_name: str = "") -> State:
     r = await call_upstream(
         OBSERVE, "get_metric_anomalies", {"k8_object_name": k8_object_name}
     )
-    return state.update(observation=_trunc(r), evidence=True)
+    return state.update(**_ev(state, r, "get_metric_anomalies", k8_object_name))
 
 
-@action(reads=[], writes=["observation", "evidence"])
+@action(reads=["evidence_log"], writes=["observation", "evidence", "evidence_log"])
 async def get_trace_error_tree(state: State, service: str = "") -> State:
     args = {"service": service} if service else {}
     r = await call_upstream(OBSERVE, "get_trace_error_tree", args)
-    return state.update(observation=_trunc(r), evidence=True)
+    return state.update(**_ev(state, r, "get_trace_error_tree", service))
 
 
-@action(reads=[], writes=["observation", "evidence"])
+@action(reads=["evidence_log"], writes=["observation", "evidence", "evidence_log"])
 async def event_analysis(state: State, limit: int = 50) -> State:
     r = await call_upstream(OBSERVE, "event_analysis", {"limit": limit})
-    return state.update(observation=_trunc(r), evidence=True)
+    return state.update(**_ev(state, r, "event_analysis", ""))
 
 
-@action(reads=[], writes=["observation", "evidence"])
+@action(reads=["evidence_log"], writes=["observation", "evidence", "evidence_log"])
 async def get_k8_spec(state: State, k8_object_name: str = "") -> State:
     r = await call_upstream(OBSERVE, "get_k8_spec", {"k8_object_name": k8_object_name})
-    return state.update(observation=_trunc(r), evidence=True)
+    return state.update(**_ev(state, r, "get_k8_spec", k8_object_name))
 
 
-@action(reads=[], writes=["observation", "evidence"])
+@action(reads=["evidence_log"], writes=["observation", "evidence", "evidence_log"])
 async def k8s_spec_change_analysis(state: State) -> State:
     r = await call_upstream(OBSERVE, "k8s_spec_change_analysis", {})
-    return state.update(observation=_trunc(r), evidence=True)
+    return state.update(**_ev(state, r, "k8s_spec_change_analysis", ""))
 
 
-@action(reads=[], writes=["observation", "evidence"])
+@action(reads=["evidence_log"], writes=["observation", "evidence", "evidence_log"])
 async def get_context_contract(state: State, k8_object: str = "") -> State:
     r = await call_upstream(OBSERVE, "get_context_contract", {"k8_object": k8_object})
-    return state.update(observation=_trunc(r), evidence=True)
+    return state.update(**_ev(state, r, "get_context_contract", k8_object))
 
 
 # Phase 6 - Conclusion
@@ -233,6 +250,8 @@ def build_sre_app(
         candidates=[],
         observation="",
         diagnosis={},
+        evidence_log=[],
+        hypotheses=[],
     ).with_entrypoint("start")
     if partition_key is not None or app_id is not None:
         app = app.with_identifiers(partition_key=partition_key, app_id=app_id)

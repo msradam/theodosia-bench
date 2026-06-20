@@ -106,7 +106,33 @@ def _observation_from(data: Any) -> str:
     return "(ok)"
 
 
-def format_step_result(data: Any, show_state: bool) -> str:
+def case_file(data: Any) -> str:
+    """Render the machine's accumulated working memory: the hypotheses recorded and the
+    evidence gathered so far. This is the agent's own investigation, consolidated by the
+    state machine, so at conclusion it assembles a complete diagnosis from accumulated
+    structured state instead of reconstructing it from a cluttered context window."""
+    state = getattr(data, "state", None)
+    if not isinstance(state, dict):
+        return ""
+    hyps = state.get("hypotheses") or []
+    ev = state.get("evidence_log") or []
+    if not hyps and not ev:
+        return ""
+    lines = ["", "--- Case file so far (your accumulated findings) ---"]
+    if hyps:
+        lines.append("Hypotheses recorded:")
+        for i, h in enumerate(hyps, 1):
+            why = " ".join(str(h.get("rationale", "")).split())[:200]
+            lines.append(f"  {i}. {h.get('entities')} :: {why}")
+    if ev:
+        lines.append("Evidence gathered:")
+        for e in ev:
+            tgt = f"({e['target']})" if e.get("target") else ""
+            lines.append(f"  - {e['action']}{tgt}: {e.get('finding', '')[:140]}")
+    return "\n".join(lines)
+
+
+def format_step_result(data: Any, show_state: bool, show_case: bool = False) -> str:
     valid = getattr(data, "valid_next_actions", None) or []
     reachable = render_reachable(valid)
     if getattr(data, "error", None):
@@ -125,6 +151,8 @@ def format_step_result(data: Any, show_state: bool) -> str:
         hint = getattr(data, "next_hint", None) or ""
         if hint:
             out += f"\nHint: {hint}"
+    if show_case:
+        out += case_file(data)
     if show_state:
         out += _state_line(data)
     return out

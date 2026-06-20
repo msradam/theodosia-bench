@@ -55,6 +55,7 @@ async def run_arm_b(
 
     holder: dict[str, Any] = {"diagnosis": None, "refusals": [], "steps": []}
     show_state = machinery == "C2"
+    show_case = machinery == "stateful"
 
     step_schema = {
         "type": "object",
@@ -113,12 +114,15 @@ async def run_arm_b(
                 holder["diagnosis"] = diagnosis
             return {
                 "content": [
-                    {"type": "text", "text": _format_step_result(data, show_state)}
+                    {
+                        "type": "text",
+                        "text": _format_step_result(data, show_state, show_case),
+                    }
                 ]
             }
 
         server = create_sdk_mcp_server("theodosia", tools=[step])
-        if machinery == "faithful":
+        if machinery in ("faithful", "stateful"):
             # Canonical Arm B: surface Theodosia's own MCP server prompt (machinery
             # primer + the action/transition surface conveying phases and gating, e.g.
             # "submit_diagnosis (when: evidence)"), exactly what an MCP client reads from
@@ -129,6 +133,16 @@ async def run_arm_b(
                 + "\n\n# The investigation machine (from the MCP server)\n"
                 + server_prompt
             )
+            if machinery == "stateful":
+                # Tier 3: the machine keeps a running case file (hypotheses recorded and
+                # evidence gathered), shown after every step. Use it to assemble a complete
+                # diagnosis at the end, every entity you found, with its reasoning, rather
+                # than reconstructing from memory.
+                system_prompt += (
+                    "\n\nThe machine maintains a case file of your accumulated findings "
+                    "(hypotheses and evidence), shown after each step. When you submit, use "
+                    "it to list every entity you found involved, each with its reasoning."
+                )
         else:
             system_prompt = (
                 WORKFLOW + "\n\n# Driving the workflow\n" + _machinery_block(machinery)
