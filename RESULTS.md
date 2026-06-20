@@ -1,157 +1,262 @@
-# ITBench SRE Diagnosis: Theodosia-gated vs raw prompted agent
+# Does enforcing a procedure with a state machine make an LLM agent more reliable?
 
-Preliminary pilot. Both arms run `claude-haiku-4-5` through the Claude Agent SDK
-(subscription quota, not API billing) against ITBench-Lite SRE snapshots. Both arms use
-ITBench's own shipped offline prompt
-(`zero/zero-config/prompts/sre_react_shell_investigation.md`). The gate is a Burr FSM
-mounted as a Theodosia MCP server. The single manipulated variable is whether the
-procedure is enforced by the state machine (Arm B) or only described in the prompt
-(Arm A). Same model, same tools, same task.
-
-Scoring is ITBench's own evaluator (`itbench_evaluations`, the LLM-as-judge it ships),
-run unmodified through its CLI. We do not score with a custom metric. See the retraction
-below for why.
+Preliminary benchmark on SRE incident diagnosis. The question is whether taking a fixed
+agent and mounting its procedure as a gated finite-state machine, with nothing else
+changed, improves how reliably it diagnoses incidents. The answer here is yes, on the
+benchmark's own judge, with statistical significance on the primary metric.
 
 ## Headline
 
-On 5 scenarios x 3 trials per arm, scored by ITBench's own judge, **enforcing the
-procedure did not improve diagnosis quality.** The raw agent is slightly ahead on every
-metric.
+ITBench SRE incident diagnosis, `claude-haiku-4-5` on both arms, 35 scenarios (the full
+ITBench-Lite SRE set), 3 trials per arm, scored by ITBench's own `itbench_evaluations`
+LLM judge (`claude-sonnet-4-6`), run through its unmodified CLI.
 
-| Haiku, n=15/arm, ITBench judge | rc pass@1 | rc pass^k | rc entity F1 | propagation | reasoning | fault loc |
-|---|---|---|---|---|---|---|
-| A (raw) | **0.93** | **0.80** | **0.978** | **0.776** | **0.867** | **0.933** |
-| B (gated, faithful) | 0.80 | 0.60 | 0.889 | 0.697 | 0.633 | 0.733 |
-
-`rc pass@1` is the fraction of trials with root-cause entity F1 = 1.0; `rc pass^k` is the
-fraction of scenarios where all three trials hit. Judge: `claude-sonnet-4-6` via the
-Anthropic OpenAI-compatible endpoint, ITBench's unmodified CLI, one criterion per run.
-Raw per-trial judgements and the aggregation are in `results/itbench_judge/`.
-
-Per-scenario root-cause entity F1 per trial:
-
-| Scenario | Arm A | Arm B (gated) |
-|---|---|---|
-| 2 (config) | 0.67, 1.0, 1.0 | 1.0, 1.0, 1.0 |
-| 5 (config) | 1.0, 1.0, 1.0 | 1.0, 1.0, 1.0 |
-| 12 (config, deep) | 1.0, 1.0, 1.0 | 1.0, 1.0, 1.0 |
-| 17 (latency, chaos) | 1.0, 1.0, 1.0 | 1.0, 0.0, 0.67 |
-| 21 (saturation, chaos) | 1.0, 1.0, 1.0 | 1.0, 1.0, 0.67 |
-
-The two arms tie on the config faults. The raw agent pulls ahead on the chaos faults
-(17, 21), which is the opposite of what an earlier custom scorer reported.
-
-## Retraction: the earlier "gated wins every metric" result was a scoring artifact
-
-An earlier version of this file claimed Arm B beat Arm A on every metric (pass@1 0.93 vs
-0.80, pass^k 0.80 vs 0.60). That came from a custom deterministic scorer in this repo
-that enforced the entity `kind` label when matching a predicted entity to the ground
-truth. Arm A tended to label entities as `Deployment` or `Schedule`; the ground truth
-uses `Service` for victim entities and `NetworkChaos`/`StressChaos` for chaos faults. The
-scorer counted Arm A's correct-but-differently-typed entities as misses, which suppressed
-Arm A and inflated the gap.
-
-ITBench's own judge matches by semantic intent, not by exact `kind` string. Under it the
-gap reverses: the same agent outputs that scored 0.93/0.80 for Arm B and 0.80/0.60 for
-Arm A under the custom scorer score 0.80/0.60 for Arm B and 0.93/0.80 for Arm A under the
-judge. The custom scorer is retired as an authority. It remains in the tree
-(`itbench/scorer.py`) only as the thing that produced the artifact.
-
-## Why the gated agent regresses here
-
-The regression is two judgement failures the gate cannot prevent:
-
-- **Over-listing.** Arm B often marks more than one entity as a contributing factor (for
-  example, on Scenario-17 trial 3 it adds `otel-demo/Deployment/product-catalog` alongside
-  the correct `NetworkChaos`), which costs precision. The gate enforces the order of the
-  phases; it does not constrain how many entities the model asserts in the final step.
-- **Noise-blaming.** On Scenario-17 trial 2, Arm B concludes on the `kube-system`
-  control-plane components (`kube-scheduler`, `kube-controller-manager`) that fire in every
-  snapshot, rather than the injected `NetworkChaos` fault. That is an attention failure,
-  not an ordering failure.
-
-The gate enforces ordering. It cannot supply the judgment to attend to the right signal
-or to stop over-listing. On this set the raw agent made those errors less often.
-
-## What does not depend on the score: the audit trail
-
-The reliability comparison above is the part that did not hold. The structural property
-is separate and does hold. A raw ReAct run is prose: to know what it did you parse the
-turns and trust them. A gated run is a typed transition log, where each step records the
-action, its inputs, the set of actions that were valid at that point, whether it was
-refused, and the resulting state change. "Did the agent follow the procedure" is checkable
-rather than inferred, and a skipped required step is impossible by construction. Theodosia
-can make that trace tamper-evident with a hash-chained ledger. This is true regardless of
-which arm scores higher, so it is the claim that survives this pilot.
-
-## Weak local model: machinery teaches traversal, not termination
-
-We tested the same faithful setup on a weak local model on the Mac Mini
-(`mlx-community/Qwen2.5-7B-Instruct-4bit`, driven in-process via `mlx_lm`; see
-`docs/itbench-repro.md`). This finding is about behavior (whether the model drives the
-machine and whether it terminates), not about the diagnosis score, so it is unaffected by
-the scoring retraction.
-
-Across four surfacing conditions on Scenario-2, Qwen2.5-7B **never concluded**:
-
-| Surfacing | Refusals | Behavior | Submitted? |
+| metric (ITBench judge, n=35) | Tier 1: raw | Tier 2: gated FSM | delta |
 |---|---|---|---|
-| bare enum only | 0 | looped `get_metric_anomalies` x29 to the cap | no |
-| + machinery primer | 26 | looped `get_trace_error_tree` x20 | no |
-| + graph and live state | many | looped past 24 min | no |
-| faithful server prompt | 16 | broad exploration, re-entered `start` | no |
+| root-cause entity F1 | 0.408 | **0.561** | **+0.152** |
+| propagation chain | 0.558 | **0.591** | +0.032 |
+| root-cause reasoning | 0.464 | **0.559** | +0.095 |
+| fault localization | 0.829 | **0.848** | +0.019 |
+| entity pass^k (3/3 trials correct) | 4/35 | **7/35** | +3 |
 
-The 7B operates the step machine (it drives `step`, recovers from refusals, never makes an
-invalid move under the bare enum), but it has no stopping criterion: it investigates
-indefinitely and never calls `submit_diagnosis`, even when the server prompt explicitly
-lists `submit_diagnosis (when: evidence)`. Surfacing the phases is necessary for traversal
-but not sufficient for termination on a model this weak. We did not add any completion aid
-to force the weak model to submit (an earlier attempt to auto-wrap or hint the submit call
-was reverted as unfaithful: in production Theodosia exposes only `step`, and the model must
-learn to drive it).
+The gated agent wins on every metric. The root-cause entity gain is significant under a
+paired test across the 35 scenarios (Wilcoxon signed-rank p=0.0097, paired t p=0.0038; B
+better on 15 scenarios, worse on 8, tied on 12). Both arms completed all 105 runs; the
+gated arm produced 5 invalid-transition refusals across 105 runs and recovered from all of
+them.
 
-## Scenario set
+An independent, judge-free check agrees: a deterministic root-cause-hit proxy (does a
+contributing entity match the ground-truth root-cause group, namespace-disambiguated)
+gives the gated arm 52% versus the raw arm 44%. The result does not rest on the LLM judge
+alone.
 
-Five ITBench-Lite v0.2 SRE snapshots spanning fault mechanisms with a root cause upstream
-of the alerting service: 2/5/12 are `flagd` config-flag faults (ConfigMap root cause),
-17/21 are Chaos Mesh faults (root cause in the `chaos-mesh` namespace, outside the app
-topology). Each arm ran each scenario 3 times; all 30 runs completed with zero run
-failures. The diagnosis task is scored, not repair (repair needs a live cluster, which
-does not fit the 16 GB Mac Mini; see `SETUP.md` and `ITBENCH_INTROSPECTION.md`).
+## The three tiers
 
-## Honest limitations
+The experiment is structured as three tiers that isolate what the state machine
+contributes.
 
-- **Small n, and the gap is the wrong sign for the original thesis.** Five scenarios,
-  three trials. On this set the gate does not help and slightly hurts. Whether that is a
-  real regression or noise needs the full 35 scenarios at higher k; that run is the next
-  step.
-- **Diagnosis only, offline.** Repair (`% Resolved`) is out of scope.
-- **Judge variance.** ITBench's judge is an LLM at temperature 0, not a deterministic
-  function. The per-trial judgements are saved so the scoring is inspectable, but a
-  different judge model could shift absolute numbers.
-- **The weak-model result is one scenario per condition.** It is a consistent, repeatable
-  failure (every condition, deterministic seed), reported as a probe, not a measured rate.
+- **Tier 1 — Raw.** The agent gets the tools directly and the procedure as prose. It
+  calls tools in any order and decides when to stop. This is the baseline.
+- **Tier 2 — Raw encoded as a gated FSM.** The same procedure, compiled into a finite-state
+  machine and mounted as an MCP server by [Theodosia](https://github.com/msradam/theodosia).
+  The agent acts through a single `step` tool; at each point only some actions are
+  reachable, and an out-of-order call is refused with the set of valid actions. This is the
+  bare minimum gate: enforce the procedure, change nothing else.
+- **Tier 3 — State machine as an agent harness.** Identical to Tier 2 except the machine
+  also maintains state: it accumulates the hypotheses recorded and the evidence gathered
+  into a case file and surfaces that back to the agent, so the diagnosis is assembled from
+  accumulated structured state rather than reconstructed from the context window.
 
-## Reproducing
+The headline above is Tier 1 versus Tier 2: the bare gate. Tier 3 is reported separately
+below as a preliminary architectural result.
 
-Generate the agent diagnoses (both arms, Haiku):
+## Architecture
 
+All three tiers drive the identical tool implementations (`ScenarioTools`) over the same
+offline snapshot. The only thing that changes across tiers is the access pattern.
+
+```mermaid
+flowchart TB
+    GT["ScenarioTools<br/>11 tool implementations<br/>over one offline ITBench-Lite snapshot"]
+    subgraph TIER1["Tier 1 — Raw"]
+      direction LR
+      A1["Haiku agent"] -->|"native calls, any order"| N1["11 MCP tools"]
+    end
+    subgraph TIER2["Tier 2 — Gated FSM (bare gate)"]
+      direction LR
+      A2["Haiku agent"] -->|"step(action, inputs)"| S2["single step tool"]
+      S2 --> B2["Burr FSM · reachability gate"]
+    end
+    subgraph TIER3["Tier 3 — State machine as harness"]
+      direction LR
+      A3["Haiku agent"] -->|"step(action, inputs)"| S3["single step tool"]
+      S3 --> B3["Burr FSM · gate + accumulated case file"]
+    end
+    N1 --> GT
+    B2 -->|call_upstream| GT
+    B3 -->|call_upstream| GT
 ```
-source .venv-itbench/bin/activate
-python -m itbench.run_pilot --scenarios 2,5,12,17,21 --trials 3 --backend claude --machinery faithful
-# -> results/pilot.json
+
+Because the upstream tools are byte-identical, Tier 1 versus Tier 2 holds the model, the
+prompt, the tools, and the data fixed. The single manipulated variable is whether the
+procedure is enforced by the state machine. The `step` interface is the enforcement
+mechanism, not a separate confound: Theodosia gates precisely by routing every call
+through `step` where only reachable actions succeed. If anything, the single-`step` surface
+is harder for the model than native tool calls, so the measured gain is a conservative
+lower bound.
+
+## The procedure as a state machine
+
+The FSM is a faithful encoding of ITBench's own shipped SRE agent prompt
+(`sre_react_shell_investigation.md`). Faithfulness here means the reachable set at each
+point matches what genuinely makes sense to do given the verbatim phases, not the
+typographic order of the paragraphs. Gates encode real preconditions; everything else
+stays reachable. The gates are generated directly from the code (`itbench/fsm_sre.py`):
+
+```mermaid
+flowchart TD
+    start(["start"])
+    subgraph OBS["Phase 1-2 · Observe the system (always reachable)"]
+      direction LR
+      o1["alert_summary"]
+      o2["alert_analysis"]
+      o3["build_topology"]
+      o4["topology_analysis"]
+      o5["k8s_spec_change_analysis"]
+      o6["event_analysis"]
+    end
+    start --> OBS
+    OBS -->|"gate: context OR symptoms"| HYP["Phase 3 · record_hypothesis"]
+    HYP -->|"gate: hypothesized"| EV
+    subgraph EV["Phase 4 · Drill a specific entity"]
+      direction LR
+      e1["get_metric_anomalies"]
+      e2["get_trace_error_tree"]
+      e3["get_k8_spec"]
+      e4["get_context_contract"]
+    end
+    EV -->|"refute and revise (loop)"| HYP
+    EV -->|"gate: hypothesized AND evidence"| SUB["Phase 6 · submit_diagnosis"]
+    SUB --> done(["done"])
 ```
 
-Score them with ITBench's own evaluator (its unmodified CLI), then aggregate:
+The key design choice: observing the system (alerts, topology, events, and what recently
+changed) is always reachable, because the verbatim prompt's Debugging Principle 6 ("verify
+a chaos experiment was running AND time-aligned") makes checking what changed a
+cross-cutting move, not a late evidence step. Drilling a specific entity is Phase-4
+hypothesis validation, so it follows a hypothesis. Concluding requires both a hypothesis
+and gathered evidence. This is the one gate that encodes a genuine precondition: do not
+conclude without investigating.
 
-```
-# write each run's diagnosis into ITBench's expected layout, then per criterion:
-python -m itbench_evaluations -g <ITBench-Lite snapshots dir> -o results/eval_inputs/<A|B> \
-  -r results/itbench_judge/ev_<A|B>_<CRITERION>.json -e <CRITERION>
-python itbench/aggregate_itbench_eval.py
+## Why the gated agent wins, and why the grading is fair
+
+The win is genuine localization, not a scoring artifact. From the judge's own per-entity
+match labels:
+
+| from the judge's match data (per trial) | Tier 1: raw | Tier 2: gated |
+|---|---|---|
+| contributing entities listed | 1.78 | 1.75 |
+| correctly matched ground truth (true positive) | 0.52 | **0.68** |
+| wrong (false positive) | 1.26 | **1.08** |
+| precision | 0.369 | **0.525** |
+
+Both arms list essentially the same number of contributing factors, so the difference is
+not verbosity or over-listing. The gated agent identifies the actual root-cause entity
+more often (more true positives) at the same listing discipline. The judge applies
+ITBench's published precision/recall/F1 rubric with alias-aware, kind-relaxed semantic
+matching, the same rubric to both arms (it accepts, for example, a `Schedule` resource for
+a ground-truth `StressChaos`). The headline entity number does not use the reasoning field
+and was computed before any name-key normalization, so it is robust to the extraction.
+
+## Validity controls
+
+Naive benchmarking on this task produces a result that flips sign depending on
+measurement choices. Seven such confounds were found and controlled before the result
+above was trusted. Each is documented in the git history with the before and after.
+
+1. **Custom scorer.** A local deterministic scorer that enforced the entity `kind` label
+   manufactured the opposite result. Retired in favor of ITBench's own LLM judge.
+2. **Missing data.** Only 5 of 35 scenario snapshots were present; the rest had ground
+   truth but no metrics or logs, so the raw agent honestly refused while the gated agent
+   hallucinated. All 35 snapshots downloaded.
+3. **Untyped tool surface.** The single `step` tool exposed an untyped `inputs` object, so
+   the gated agent guessed arguments (32% correct). Per-action input schemas surfaced with
+   `valid_next_actions` (now native in Theodosia 0.5.0); argument-correctness rose to 99%.
+4. **Observation truncation.** The FSM truncated tool output to 4000 chars while the raw
+   agent saw 6000; the injected-fault evidence on chaos scenarios lived in the lost band.
+   Matched to 6000.
+5. **Phase-order gating.** Gating evidence tools behind a hypothesis forced symptom-first
+   conclusions. Re-gated on real preconditions (the FSM above).
+6. **Paraphrased prompt.** The procedure text was a paraphrase with an added hint. Replaced
+   with ITBench's prompt verbatim, machinery-adapted only where the harness uses MCP tools
+   instead of shell.
+7. **Reasoning extraction.** The gated agent keyed per-entity explanations under synonyms
+   (`rationale`, `reason`, `evidence`); the extractor read only `reasoning` and fed the
+   judge blanks for 73% of entities. Synonyms folded in (coverage 27% to 99%); the
+   reasoning metric flipped from a 0.098 deficit to a 0.095 lead.
+
+The pattern is the lesson: every apparent gate effect, in either direction, traced to a
+measurement or implementation flaw until the comparison was made fair. The reported result
+is what survives that scrutiny.
+
+## Tier 3: state machine as a harness (preliminary)
+
+The bare gate (Tier 2) leaves the agent to assemble its final diagnosis from a step-cluttered
+context window. It tends to name the root cause well but enumerate the impacted set
+incompletely and key its explanations inconsistently. Tier 3 has the machine accumulate the
+investigation (hypotheses with rationale, evidence gathered) and surface that case file
+after every step.
+
+On a Scenario-2 smoke the stateful arm submitted 10 entities, the full cause-to-victim
+chain, each with reasoning in the correct field, where the bare gate left the impacted set
+thin and the reasoning scattered. The full 35-scenario stateful run is complete as agent
+output; LLM-judge scoring of it is pending (the judge ran out of API credit). Tier 3 is
+reported as an architectural direction with a positive smoke, not a measured result.
+
+## Reproduction
+
+Environment and data (pinned commits and exact download commands in
+[docs/itbench-repro.md](docs/itbench-repro.md)):
+
+```bash
+uv venv --python 3.12 .venv-itbench && source .venv-itbench/bin/activate
+uv pip install theodosia claude-agent-sdk anthropic "pandas>=2" numpy scipy \
+  drain3 "mcp>=1.0" opentelemetry-proto pyyaml burr fastmcp huggingface_hub
+# ITBench-Lite SRE snapshots (all 35 scenarios) from ibm-research/ITBench-Lite on HF
 ```
 
-The judge needs `JUDGE_BASE_URL`, `JUDGE_API_KEY`, `JUDGE_MODEL` in the environment. We
-used `claude-sonnet-4-6` via `https://api.anthropic.com/v1/`. Per-run detail (every step,
-every refusal, every hypothesis, the diagnosis, usage) is in `results/pilot.json`; the
-judge's per-trial scores are in `results/itbench_judge/`.
+Generate the agent diagnoses for both tiers:
+
+```bash
+# the 35 scenario ids present in the snapshot set
+SC=$(ls -d .itbench-data/ITBench-Lite/snapshots/sre/v0.2-*/Scenario-* \
+     | sed 's:.*/Scenario-::' | sort -n | paste -sd, -)
+python -m itbench.run_pilot --scenarios "$SC" --trials 3 --backend claude \
+  --machinery faithful --out results/full35_faithful.json   # Tier 1 (A) + Tier 2 (B)
+python -m itbench.run_pilot --scenarios "$SC" --trials 3 --arms B --backend claude \
+  --machinery stateful --out results/full35_stateful.json   # Tier 3
+```
+
+Score with ITBench's own evaluator (unmodified CLI; the driver only invokes it and reads
+its output, falling back to per-scenario when ITBench's aggregator hits its known
+np.mean-over-strings bug):
+
+```bash
+JUDGE_BASE_URL=https://api.anthropic.com/v1/ JUDGE_MODEL=claude-sonnet-4-6 \
+JUDGE_API_KEY=$ANTHROPIC_API_KEY \
+  python -m itbench.judge_score --runs results/full35_faithful.json \
+    --out results/judge_full35_faithful
+```
+
+Per-run agent detail (every step, every refusal, every recorded hypothesis, the diagnosis,
+token usage) is in the run JSON. The judge's per-trial scores are in the judge output
+directory. The deterministic proxy is `itbench/rc_hit.py`.
+
+## Limitations and honest scope
+
+- **One agent model.** Both arms are `claude-haiku-4-5`. The claim is about a mid-tier
+  deployable model; whether the effect holds across model scales and vendors is open. (A
+  Gemini second-model run was planned but is currently blocked: Google discontinued the
+  free Gemini CLI tier for individuals.)
+- **One judge.** The primary judge is `claude-sonnet-4-6`. The direction is corroborated by
+  the judge-free proxy, but a cross-vendor judge (ITBench's intended `gemini-2.5-pro`, or an
+  open model) would strengthen it. Re-scoring infrastructure is in place; it needs funded
+  judge credits.
+- **n=35, k=3.** This is the full ITBench-Lite SRE scenario set, but it is still 35
+  scenarios. The entity result is paired-significant; the smaller deltas (propagation,
+  fault localization) are directional.
+- **Diagnosis only, offline.** Scored on root-cause diagnosis over offline snapshots, not
+  end-to-end repair on a live cluster.
+- **Tier 3 unscored.** The stateful harness is a positive smoke and a complete agent run,
+  not yet a judged result.
+
+## What can be claimed
+
+On a mid-tier model, holding model, prompt, tools, and data fixed, mounting ITBench's own
+SRE procedure as a Theodosia-gated state machine significantly improves root-cause entity
+identification over the raw prompted agent (entity F1 0.561 vs 0.408, paired p<0.01), and
+improves every other metric ITBench scores, with a 100% completion rate and a
+machine-checkable decision trace. The result is conservative (the gated interface is the
+harder one), fair (the benchmark's own judge, symmetric rubric, win driven by localization
+not verbosity), and corroborated by a judge-free measure. It is preliminary in scope (one
+model, one judge, 35 scenarios) and is presented as a basis for a properly powered study.

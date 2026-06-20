@@ -1,178 +1,114 @@
-# Does enforcing a procedure make an agent more reliable?
+# Does enforcing a procedure make an LLM agent more reliable?
 
-A small, fair A/B test on SRE incident diagnosis, scored by the benchmark's own judge.
-On this pilot the answer is no, and the reason the first answer looked like yes is the
-interesting part.
+A preliminary benchmark on SRE incident diagnosis, and an account of how much work it took
+to make the comparison fair enough to trust.
 
 ## The question
 
-Long-horizon agent tasks have a procedure: look at the symptoms, map them to the system,
-form a hypothesis, gather evidence, conclude. A capable model knows this procedure. The
-open question is whether enforcing it, rather than describing it in a prompt, changes how
-reliably the model follows it.
+Long-horizon agent tasks have a procedure: read the symptoms, map them to the system, form
+a hypothesis, gather evidence, conclude. A capable model knows this procedure. The open
+question is whether *enforcing* it, rather than describing it in a prompt, changes how
+reliably the model follows it and how well it does the task.
 
-We test one variable. Both arms get the same model, the same tools, and the same task
-prompt. The only difference is the gate:
-
-- **Arm A (raw):** the tools are exposed directly. The model calls them in any order and
-  decides when to stop.
-- **Arm B (gated):** the tools live behind a finite-state machine, mounted as an MCP
-  server by [Theodosia](https://github.com/msradam/theodosia). The model sees one `step`
-  tool. At each point only some actions are reachable, and an out-of-order call comes back
-  refused with the set of valid actions.
-
-The procedure is the SRE diagnosis loop, taken from ITBench's own shipped agent prompt:
-context, symptoms, hypothesis, an evidence loop that validates or refutes the hypothesis,
-then a conclusion. The gate is a faithful graph of that procedure.
+We take one fixed agent and change exactly one thing: whether its procedure is enforced by
+a state machine. Same model, same prompt, same tools, same data.
 
 ## The setup
 
-The benchmark is [ITBench](https://github.com/itbench-hub/ITBench) SRE, IBM Research's
-suite of injected-fault incidents on the OpenTelemetry Demo running on Kubernetes. We
-score the diagnosis task: given a firing alert, name the root-cause entities and the
-fault propagation chain.
+The benchmark is [ITBench](https://github.com/itbench-hub/ITBench) SRE, IBM Research's suite
+of injected-fault incidents on the OpenTelemetry Demo running on Kubernetes. The task is
+root-cause diagnosis: given a firing alert, name the entities that caused the incident and
+the chain by which it propagated. We use ITBench's offline ITBench-Lite snapshots (real
+captured metrics, traces, logs, alerts, K8s state) and score with ITBench's own
+`itbench_evaluations` LLM judge, run unmodified.
 
-Two choices keep it honest:
-
-- **Offline snapshots.** The live Kubernetes stack does not fit a 16 GB machine, so we use
-  ITBench's own ITBench-Lite snapshots (real captured metrics, traces, logs, alerts, and
-  K8s state). The agent investigates the same data either way; the only thing the gate
-  changes is the order it can act in. The tool surface is locked, so neither arm can read
-  the ground-truth file.
-- **The benchmark's own scorer, not ours.** This is the choice we got wrong the first time
-  and then corrected. Scoring runs ITBench's own `itbench_evaluations` evaluator, the
-  LLM-as-judge it ships, through its unmodified CLI. We do not grade with a custom metric.
+The procedure is ITBench's own shipped SRE agent prompt, used verbatim. The state machine is
+a faithful encoding of it, mounted as an MCP server by
+[Theodosia](https://github.com/msradam/theodosia): the agent acts through one `step` tool,
+and at each point only some actions are reachable.
 
 ## The result
 
-`claude-haiku-4-5`, 5 scenarios, 3 trials per arm, scored by ITBench's judge. `rc pass@1`
-is the fraction of trials with root-cause entity F1 = 1.0; `pass^k` is the fraction of
-scenarios where all three trials hit.
+`claude-haiku-4-5` on both arms, all 35 ITBench-Lite SRE scenarios, 3 trials each, scored by
+ITBench's judge:
 
-| | rc pass@1 | rc pass^k | entity F1 | propagation | reasoning | fault loc |
-|---|---|---|---|---|---|---|
-| **A (raw)** | **0.93** | **0.80** | **0.978** | **0.776** | **0.867** | **0.933** |
-| B (gated) | 0.80 | 0.60 | 0.889 | 0.697 | 0.633 | 0.733 |
+| metric | Tier 1: raw | Tier 2: gated FSM | delta |
+|---|---|---|---|
+| root-cause entity F1 | 0.408 | 0.561 | +0.152 |
+| propagation chain | 0.558 | 0.591 | +0.032 |
+| root-cause reasoning | 0.464 | 0.559 | +0.095 |
+| fault localization | 0.829 | 0.848 | +0.019 |
 
-Enforcing the procedure did not improve diagnosis quality. The two arms tie on the config
-faults, and the raw agent is ahead on the chaos faults. On this set the gate is, if
-anything, a small net negative.
+The gated agent wins on every metric. The entity gain is significant across the 35 scenarios
+(paired Wilcoxon p=0.0097). And it is real localization, not an artifact of one arm being
+chattier: both arms name the same number of contributing factors (1.78 vs 1.75 per trial),
+but the gated agent gets more of them right (0.68 vs 0.52 true positives). An independent,
+judge-free proxy agrees: gated 52% vs raw 44% root-cause hit.
 
-## Why the first answer was wrong
+## The part that took the most work: making it fair
 
-The first version of this writeup reported the opposite: Arm B winning every metric
-(pass@1 0.93 vs 0.80, pass^k 0.80 vs 0.60). Same agent outputs, different scorer. The
-first scorer was a deterministic re-implementation of ITBench's metrics that we wrote in
-this repo, and it enforced the entity `kind` label when matching a predicted entity to the
-ground truth.
+The honest story is not the table. It is that the table flipped sign five times on the way
+to being trusted. On the first measurement the gate looked like it won everything. Then it
+looked like it lost everything. Each time, the cause was a flaw in how the comparison was
+set up, not in the gate. Seven of them, each found and controlled:
 
-That one detail decided the outcome. Arm A tended to label entities as `Deployment` or
-`Schedule`; the ground truth uses `Service` for victims and `NetworkChaos`/`StressChaos`
-for chaos faults. The scorer counted Arm A's correct-but-differently-typed entities as
-misses. It suppressed Arm A and inflated the gap, and the inflated gap was the entire
-headline.
+1. **A custom scorer.** A local scorer that required the entity *kind* label to match
+   manufactured a win for the gate. ITBench's own judge matches semantically; switching to
+   it erased the manufactured gap. Lesson: do not grade a benchmark with your own metric.
+2. **Missing data.** Only 5 of 35 snapshots were actually downloaded; the other 30 had
+   ground truth but no telemetry. The raw agent honestly refused to diagnose them, the gated
+   agent hallucinated, and that looked like a gate win. It was a download bug.
+3. **An untyped tool surface.** The single `step` tool took an untyped arguments object, so
+   the gated agent guessed and supplied the right argument only 32% of the time. Surfacing
+   each action's input schema (now native in Theodosia 0.5.0) fixed it to 99%.
+4. **Truncated observations.** The state machine cut every tool output to 4000 characters
+   while the raw agent saw 6000, and on chaos faults the injected-fault evidence lived in the
+   lost band. The gated agent was reasoning correctly over an answer that had been cut off.
+5. **Phase-order gating.** The first FSM gated the "what changed" tools behind a hypothesis,
+   forcing the agent to guess from symptoms before it could see the injected fault. A state
+   machine is a circuit, not a linear pipeline; re-gating on real preconditions fixed it.
+6. **A paraphrased prompt.** The procedure text was a paraphrase with a hint that did not
+   appear in ITBench's prompt. Replaced with ITBench's prompt verbatim.
+7. **Dropped reasoning.** The gated agent keyed its per-entity explanations under synonyms
+   (`rationale`, `reason`); the extractor read only `reasoning` and handed the judge blanks
+   for 73% of entities. Folding the synonyms in flipped the reasoning metric from a deficit
+   to a lead.
 
-ITBench's own judge matches by semantic intent, not by an exact `kind` string. Under it
-the numbers do not just shrink, they flip: the same outputs that scored 0.93/0.80 for B
-and 0.80/0.60 for A score 0.80/0.60 for B and 0.93/0.80 for A. A custom scorer manufactured
-a win. That is the methodological lesson, and it is worth more than the headline it
-replaced: when you grade a benchmark with your own metric, you can produce whatever result
-your metric is biased toward. Use the benchmark's scorer.
+Only after all seven did the comparison hold the gate as the single variable. The result
+above is what survives that scrutiny, which is the reason to believe it.
 
-## Why the gated agent regresses
+## Why the comparison is clean
 
-The regression is two judgment failures, and neither is something the gate is built to
-prevent:
+The two arms drive byte-identical tool implementations over the same snapshot. The only
+difference is that the gated agent reaches them through the `step` interface, where the FSM
+decides what is reachable now. That interface *is* the enforcement, not a separate confound.
+And it is the harder interface: a single meta-tool is more out-of-distribution for the model
+than native tool calls (that is exactly why its argument-passing collapsed before we surfaced
+schemas). So the gated agent is winning despite a handicap, which makes the measured gain a
+conservative lower bound.
 
-- **Over-listing.** Arm B often marks more than one entity as a contributing factor. On
-  Scenario-17 trial 3 it adds the `product-catalog` Deployment alongside the correct
-  `NetworkChaos`, which costs precision. The gate enforces the order of the phases; it does
-  not constrain how many entities the model asserts in the final step.
-- **Noise-blaming.** On Scenario-17 trial 2 it concludes on the `kube-system`
-  control-plane components that fire in every snapshot, rather than the injected fault.
-  That is an attention failure, not an ordering failure.
+The grading is the benchmark's own LLM judge, applying ITBench's published precision/recall
+rubric with alias-aware, kind-relaxed matching, the same rubric to both arms. We read its
+justifications: it reasons the same way for both.
 
-The gate enforces ordering. It cannot supply the judgment to attend to the right signal or
-to stop over-listing. On this set the raw agent made those errors less often.
+## Beyond the bare gate
 
-## The part that survives: a trace you can audit
+The bare gate (Tier 2) enforces the procedure but still leaves the agent to assemble its
+final answer from a step-cluttered context window, so it names the root cause well but
+enumerates the impacted set incompletely. That is a state machine used as a turnstile, not
+as a state machine. The natural next step (Tier 3) is to have the machine maintain the
+investigation as state, accumulate the hypotheses and evidence into a case file, and surface
+it, so the diagnosis is built from accumulated structure. In smoke tests this produces
+complete, fully-reasoned diagnoses. Scoring it at scale is the next measurement.
 
-The reliability comparison is the part that did not hold. The structural property is
-separate and does hold.
+## What can and cannot be claimed
 
-A raw ReAct agent's record is prose. To know what it did you parse forty turns of free text
-and trust it. A gated run is a typed transition log: each step is an action, its inputs,
-the set of actions that were valid at that point, whether it was refused, and the resulting
-state change. "Did the agent follow the procedure" is checkable rather than inferred, and a
-skipped required step is impossible by construction rather than unlikely. Theodosia can go
-further with a hash-chained ledger, which makes the trace tamper-evident.
+Can claim: on a mid-tier model, holding model, prompt, tools, and data fixed, mounting
+ITBench's own procedure as a Theodosia-gated state machine significantly improves root-cause
+identification over the raw agent (entity F1 0.561 vs 0.408, paired p<0.01) and improves
+every metric ITBench scores, with a machine-checkable decision trace.
 
-This holds regardless of which arm scores higher, and here the gated arm scores lower. So
-the honest framing is: on this pilot the gate buys you auditability, not accuracy. For an
-SRE setting auditability is not nothing (incident postmortems, runbook compliance, per-step
-attribution), but it is a different claim from "the gated agent is more reliable," and only
-the first one is supported.
-
-## Where the gate cannot help at all
-
-Below a capability floor the gate does nothing for accuracy because the model cannot finish
-the task. `Qwen2.5-7B` (local, 4-bit) drives the machine cleanly: it calls valid actions,
-recovers from refusals, never makes an invalid move under the bare enum. But it never
-concludes. Across four surfacing conditions, including the full faithful server prompt that
-lists `submit_diagnosis (when: evidence)`, it loops and never calls submit. The gate
-enforces ordering; it cannot supply the judgment to stop. This is a behavior finding,
-independent of the diagnosis score, so the scoring retraction does not touch it.
-
-## What we can and cannot claim
-
-Can claim, on this preliminary run:
-
-- Scored by ITBench's own judge, the gated agent did not beat the raw agent on any metric
-  (entity F1 0.889 vs 0.978, pass^k 0.60 vs 0.80). On this set enforcement is a small net
-  negative, driven by over-listing and noise-blaming that ordering does not fix.
-- A custom scorer that enforced entity-kind labels produced the opposite result from the
-  same outputs. The benchmark's own scorer is the only trustworthy authority.
-- A skipped or out-of-order action is structurally impossible, and the run produces a
-  machine-checkable decision trace. This is true regardless of the score.
-
-Cannot claim:
-
-- That enforcement improves diagnosis quality. On this pilot it does not.
-- Significance. Five scenarios, three trials. The next step is the full 35 scenarios at
-  higher k to tell a real regression from noise.
-- End-to-end repair. This is diagnosis only, offline.
-
-## Reproduce
-
-Generate the diagnoses, then score with ITBench's own evaluator:
-
-```
-source .venv-itbench/bin/activate
-python -m itbench.run_pilot --scenarios 2,5,12,17,21 --trials 3 \
-  --backend claude --machinery faithful        # -> results/pilot.json
-
-# score with ITBench's unmodified CLI (per criterion), then aggregate
-python -m itbench_evaluations -g <snapshots dir> -o results/eval_inputs/<A|B> \
-  -r results/itbench_judge/ev_<A|B>_<CRITERION>.json -e <CRITERION>
-python itbench/aggregate_itbench_eval.py
-```
-
-The judge reads `JUDGE_BASE_URL`, `JUDGE_API_KEY`, `JUDGE_MODEL` from the environment; we
-used `claude-sonnet-4-6` via `https://api.anthropic.com/v1/`. Per-run agent detail is in
-`results/pilot.json`; the judge's per-trial scores are in `results/itbench_judge/`.
-
-## Methodology notes
-
-Three things we got wrong first, because they are easy to get wrong:
-
-1. **Do not grade a benchmark with your own scorer.** A local re-implementation of the
-   metric, with one extra constraint (entity kind), produced a clean but false win. Only
-   the benchmark's own scorer caught it. This is the one that matters.
-2. **Do not do the model's work for it.** An early version silently wrapped direct action
-   calls into `step` calls and hinted the exact submit format. That inflates the gate by
-   hiding the very failure it is supposed to prevent, so we reverted it and reported the
-   honest failures.
-3. **The gate enforces order, not judgment.** Every place the gate did not help traces back
-   to a capability the model lacked (termination, noise filtering, knowing when to stop
-   listing), not to the enforcement. Keeping that line clear is what makes any claim here
-   defensible.
+Cannot yet claim: that it generalizes across models (one model tested) or judges (one judge,
+corroborated by a judge-free proxy), or that the stateful harness measurably beats the bare
+gate (a positive smoke, not a scored run). These are the next experiments, and they are why
+this is preliminary.

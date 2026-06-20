@@ -31,3 +31,9 @@ scratch/
 .itbench-data/
 vendor/ITBench/
 vendor/ITBench-Agent/
+
+# Judge-scoring intermediates (regenerable from the run JSON via itbench.judge_score)
+results/**/eval_inputs/
+results/judge_*/work_*/
+results/gemini_smoke.json
+results/full35.json

@@ -11,22 +11,28 @@ tools, same prompt.
 
 ## Headline result
 
-ITBench SRE incident diagnosis, `claude-haiku-4-5`, 5 scenarios x 3 trials per arm,
-scored by ITBench's **own** LLM judge (`itbench_evaluations`, unmodified). `pass^k` is the
-fraction of scenarios solved on all three trials (consistency).
+ITBench SRE incident diagnosis, `claude-haiku-4-5` on both arms, all 35 ITBench-Lite SRE
+scenarios x 3 trials, scored by ITBench's **own** `itbench_evaluations` LLM judge
+(`claude-sonnet-4-6`), run unmodified.
 
-| | root-cause pass@1 | pass^k | entity F1 | propagation | reasoning |
-|---|---|---|---|---|---|
-| **A: raw prompted agent** | **0.93** | **0.80** | **0.978** | **0.776** | **0.867** |
-| B: same agent, procedure gated | 0.80 | 0.60 | 0.889 | 0.697 | 0.633 |
+| metric (ITBench judge, n=35) | Tier 1: raw | Tier 2: gated FSM | delta |
+|---|---|---|---|
+| root-cause entity F1 | 0.408 | **0.561** | **+0.152** |
+| propagation chain | 0.558 | **0.591** | +0.032 |
+| root-cause reasoning | 0.464 | **0.559** | +0.095 |
+| fault localization | 0.829 | **0.848** | +0.019 |
 
-On this set, enforcing the procedure did not improve diagnosis quality; the raw agent is
-slightly ahead. An earlier version of this README claimed the opposite (gated wins every
-metric); that was an artifact of a custom scorer that enforced entity `kind` labels, and
-it is retracted. What holds independent of the score is the audit trail: a gated run is a
-typed, machine-checkable transition log, and a skipped required step is impossible by
-construction. Full numbers, the retraction, and the per-trial judge output are in
-[RESULTS.md](RESULTS.md); the narrative writeup is in [docs/writeup.md](docs/writeup.md).
+Mounting the procedure as a gated state machine improves every metric ITBench scores. The
+root-cause entity gain is significant under a paired test (Wilcoxon p=0.0097, paired t
+p=0.0038, n=35), and it is genuine localization, not over-listing: both arms name the same
+number of contributing factors, but the gated agent gets more of them right. An independent
+judge-free proxy agrees (gated 52% vs raw 44% root-cause hit).
+
+This result survived seven measurement confounds that each flipped the sign until the
+comparison was made fair (custom scorer, missing data, untyped tool surface, observation
+truncation, phase-order gating, paraphrased prompt, reasoning extraction). The full report,
+with the FSM diagram, the fairness analysis, the validity controls, and reproduction, is in
+[RESULTS.md](RESULTS.md).
 
 ## What is here
 
@@ -56,40 +62,42 @@ commands are in [docs/itbench-repro.md](docs/itbench-repro.md)).
 
 ```bash
 source .venv-itbench/bin/activate
+# Tier 1 (raw) + Tier 2 (gated FSM), both Haiku, over the scenario set
 python -m itbench.run_pilot --scenarios 2,5,12,17,21 --trials 3 \
-  --backend claude --machinery faithful
-# -> results/pilot.json
+  --backend claude --machinery faithful        # -> results/pilot.json
+# Tier 3 (state machine as harness): same gate, plus accumulated case file
+python -m itbench.run_pilot --scenarios 2,5,12,17,21 --trials 3 --arms B \
+  --backend claude --machinery stateful
 ```
 
-The same runner drives other backends:
+Score the recorded diagnoses with ITBench's own evaluator:
 
 ```bash
-# local model on Apple Silicon (in-process mlx_lm, per-trial seeded)
-python -m itbench.run_pilot --backend mlx --model mlx-community/Qwen2.5-7B-Instruct-4bit
-
-# Gemini via the Gemini CLI on account quota (no API key)
-python -m itbench.run_pilot --backend gemini --model gemini-2.5-flash
+JUDGE_BASE_URL=https://api.anthropic.com/v1/ JUDGE_MODEL=claude-sonnet-4-6 \
+JUDGE_API_KEY=$ANTHROPIC_API_KEY \
+  python -m itbench.judge_score --runs results/pilot.json --out results/judge_pilot
 ```
 
-Each run records the full decision trace: every step, every refusal with the valid
-action set, every recorded hypothesis, the diagnosis, and token usage. Scoring is a
-separate step that runs ITBench's own evaluator over the recorded diagnoses.
+Each run records the full decision trace: every step, every refusal with the valid action
+set, every recorded hypothesis, the diagnosis, and token usage. A local MLX backend
+(`--backend mlx`) also exists for weak-model probes.
 
-## Findings so far
+## Findings
 
-- **On this pilot, procedure enforcement did not improve diagnosis quality.** Under
-  ITBench's own judge the gated agent is slightly behind the raw agent on every metric.
-  The regression traces to two judgment failures the gate cannot fix: over-listing
-  contributing factors (precision cost) and blaming control-plane noise instead of the
-  injected fault (attention cost). The gate enforces ordering, not judgment.
-- **A custom scorer manufactured the opposite result.** Enforcing entity `kind` labels in
-  a local re-implementation flipped the sign. Only the benchmark's authoritative scorer is
-  trustworthy. This is the central methodological lesson of the pilot.
-- **The audit trail holds regardless of the score.** A gated run is a typed,
-  machine-checkable transition log, and a skipped required step is impossible by
-  construction. This does not depend on the gated arm scoring higher, and here it does not.
-- **The gate teaches traversal, not termination.** A 7B drives the machine cleanly but
-  never concludes; the gate enforces ordering, it cannot supply the judgment to stop.
+- **The bare gate improves diagnosis quality.** On all 35 scenarios, scored by ITBench's
+  own judge, the gated agent beats the raw agent on every metric (root-cause entity F1
+  0.561 vs 0.408, paired p<0.01), holding model, prompt, tools, and data fixed.
+- **The win is real localization, not over-listing.** Both arms name the same number of
+  contributing factors; the gated agent gets more of them right (0.68 vs 0.52 true
+  positives per trial).
+- **The result is conservative.** The single-`step` interface is harder for the model than
+  native tool calls, so the measured gain is a lower bound on the enforcement effect.
+- **Using the state, not just the gate, looks like more.** Tier 3 (the machine maintains an
+  accumulated case file and surfaces it) produces complete, well-reasoned diagnoses in
+  smoke tests. Full scoring is pending.
+- **Most of the work was making the comparison fair.** Seven measurement confounds each
+  flipped the sign before being controlled; the methodology and the controls are in
+  [RESULTS.md](RESULTS.md).
 
 ## Layout
 
@@ -105,10 +113,11 @@ ITBENCH_FSM.md / ITBENCH_INTROSPECTION.md / SETUP.md
 
 ## Honest scope
 
-Preliminary. Five scenarios, three trials: the gaps are directional, not
-significance-tested, and on this set they favor the raw agent. Diagnosis only, offline
-snapshots, scored by ITBench's own LLM judge. The next step is the full 35 scenarios at
-higher k. See [RESULTS.md](RESULTS.md) for the full limitations and the scoring retraction.
+Preliminary. One agent model (`claude-haiku-4-5`), one judge (`claude-sonnet-4-6`), 35
+scenarios (the full ITBench-Lite SRE set), 3 trials. The entity result is paired-significant;
+the smaller deltas are directional. Diagnosis only, offline snapshots. Cross-model and
+cross-judge replication are the next steps. See [RESULTS.md](RESULTS.md) for the full
+limitations and the validity controls.
 
 ## Related
 
