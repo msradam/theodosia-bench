@@ -92,9 +92,10 @@ set, every recorded hypothesis, the diagnosis, and token usage. A local MLX back
   positives per trial).
 - **The result is conservative.** The single-`step` interface is harder for the model than
   native tool calls, so the measured gain is a lower bound on the enforcement effect.
-- **Using the state, not just the gate, looks like more.** Tier 3 (the machine maintains an
-  accumulated case file and surfaces it) produces complete, well-reasoned diagnoses in
-  smoke tests; scoring it at scale is the lead next step.
+- **Using the state, not just the gate, is implemented but not yet shown to help.** Tier 3
+  (the machine maintains an accumulated case file and surfaces it) runs cleanly, but a
+  judge-free check does not yet show it beating the bare gate. The judged comparison is an
+  open next step.
 - **Most of the work was making the comparison fair.** Seven measurement confounds each
   flipped the sign before being controlled; the methodology and the controls are in
   [RESULTS.md](RESULTS.md).

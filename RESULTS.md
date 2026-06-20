@@ -179,19 +179,20 @@ The pattern is the lesson: every apparent gate effect, in either direction, trac
 measurement or implementation flaw until the comparison was made fair. The reported result
 is what survives that scrutiny.
 
-## Tier 3: state machine as a harness (preliminary)
+## Tier 3: state machine as a harness (implemented, not yet demonstrated)
 
-The bare gate (Tier 2) leaves the agent to assemble its final diagnosis from a step-cluttered
-context window. It tends to name the root cause well but enumerate the impacted set
-incompletely and key its explanations inconsistently. Tier 3 has the machine accumulate the
-investigation (hypotheses with rationale, evidence gathered) and surface that case file
-after every step.
+The bare gate (Tier 2) enforces the procedure but leaves the agent to assemble its final
+diagnosis from a step-cluttered context window. Tier 3 has the machine accumulate the
+investigation (hypotheses with rationale, evidence gathered) into a case file and surface it
+after every step, so the diagnosis is built from accumulated structure.
 
-On a Scenario-2 smoke the stateful arm submitted 10 entities, the full cause-to-victim
-chain, each with reasoning in the correct field, where the bare gate left the impacted set
-thin and the reasoning scattered. Tier 3 is reported as an architectural direction with a
-positive smoke; scoring it across the full scenario set under ITBench's judge is the first
-item below.
+Tier 3 is implemented and runs cleanly (35 scenarios, 105/105, 2 refusals). A judge-free
+check does not yet show it improving on the bare gate: the two are nearly identical on
+diagnosis completeness (9.5 vs 9.4 entities per diagnosis, 1.72 vs 1.69 contributing
+factors), and the root-cause-hit proxy is slightly lower for Tier 3 (42% vs 52%). Whether
+surfacing accumulated state helps on the judge-scored metrics, reasoning in particular, is an
+open question that needs the full judged comparison. Tier 3 is reported as an implemented
+architectural direction, not a measured improvement.
 
 ## Reproduction
 

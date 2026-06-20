@@ -94,12 +94,16 @@ justifications: it reasons the same way for both.
 ## Beyond the bare gate
 
 The bare gate (Tier 2) enforces the procedure but still leaves the agent to assemble its
-final answer from a step-cluttered context window, so it names the root cause well but
-enumerates the impacted set incompletely. That is a state machine used as a turnstile, not
-as a state machine. The natural next step (Tier 3) is to have the machine maintain the
-investigation as state, accumulate the hypotheses and evidence into a case file, and surface
-it, so the diagnosis is built from accumulated structure. In smoke tests this produces
-complete, fully-reasoned diagnoses. Scoring it at scale is the next measurement.
+final answer from a step-cluttered context window. That is a state machine used as a
+turnstile, not as a state machine. The natural next step (Tier 3) is to have the machine
+maintain the investigation as state, accumulate the hypotheses and evidence into a case
+file, and surface it, so the diagnosis is built from accumulated structure.
+
+Tier 3 is implemented and runs cleanly, but the preliminary, judge-free signal does not yet
+show it beating the bare gate: the two are nearly identical on diagnosis completeness, and
+Tier 3 is slightly lower on a root-cause-hit proxy. Whether surfacing accumulated state helps
+on the judge-scored metrics is an open question for the full comparison. It is reported as an
+implemented direction, not a demonstrated improvement.
 
 ## What can and cannot be claimed
 
@@ -109,6 +113,6 @@ identification over the raw agent (entity F1 0.561 vs 0.408, paired p<0.01) and 
 every metric ITBench scores, with a machine-checkable decision trace.
 
 Cannot yet claim: that it generalizes across models (one model tested) or judges (one judge,
-corroborated by a judge-free proxy), or that the stateful harness measurably beats the bare
-gate (a positive smoke, not a scored run). These are the next experiments, and they are why
-this is preliminary.
+corroborated by a judge-free proxy), or that the stateful harness (Tier 3) beats the bare
+gate (implemented, but the preliminary signal does not yet show an improvement). These are
+the next experiments, and they are why this is preliminary.
