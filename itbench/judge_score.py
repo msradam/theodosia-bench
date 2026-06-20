@@ -104,15 +104,19 @@ def run_cli(outputs: Path, result: Path, criterion: str) -> bool:
         "10",
     ]
     r = subprocess.run(cmd, cwd=EVAL_DIR, capture_output=True, text=True)
+    blob = (r.stderr or "") + (result.read_text() if result.exists() else "")
+    if "credit balance is too low" in blob:
+        # The judge writes a result file full of error entries rather than failing, so
+        # detect the credit-out here too instead of silently scoring zero.
+        raise SystemExit(
+            "Anthropic credit balance exhausted mid-scoring; top up and re-run."
+        )
     ok = result.exists()
     if not ok:
-        tail = (r.stderr or "")[-600:]
-        if "credit balance is too low" in tail:
-            raise SystemExit(
-                "Anthropic credit balance exhausted mid-scoring; top up and re-run."
-            )
         with open(result.parent / "_failures.log", "a") as f:
-            f.write(f"\n=== {criterion} {outputs} rc={r.returncode} ===\n{tail}\n")
+            f.write(
+                f"\n=== {criterion} {outputs} rc={r.returncode} ===\n{r.stderr[-600:]}\n"
+            )
     return ok
 
 
