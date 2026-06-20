@@ -22,6 +22,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .tools import normalize_entities
+
 REPO = Path(__file__).resolve().parent.parent
 SNAP = next((REPO / ".itbench-data/ITBench-Lite/snapshots/sre").glob("v0.2-*"))
 EVAL_DIR = REPO / "vendor/ITBench-Agent/ITBench-Evaluations"
@@ -60,9 +62,9 @@ def extract(runs_json: Path, dest: Path) -> None:
             {
                 "name": e.get("name", ""),
                 "contributing_factor": bool(e.get("contributing_factor")),
-                "reasoning": e.get("reasoning", "") or e.get("evidence", "") or "",
+                "reasoning": e.get("reasoning", "") or "",
             }
-            for e in (diag.get("entities") or [])
+            for e in normalize_entities(diag.get("entities"))
         ]
         props = [
             {
@@ -165,7 +167,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument(
+        "--criteria", default=None, help="comma-separated subset of criteria"
+    )
     args = ap.parse_args()
+    criteria = args.criteria.split(",") if args.criteria else CRITERIA
     for v in ("JUDGE_BASE_URL", "JUDGE_API_KEY", "JUDGE_MODEL"):
         if not os.environ.get(v):
             sys.exit(f"missing env {v}")
@@ -183,7 +189,7 @@ def main() -> None:
         work = out / f"work_{arm}"
         work.mkdir(exist_ok=True)
         summary[arm] = {}
-        for crit in CRITERIA:
+        for crit in criteria:
             vals = score_criterion(adir, work, crit)
             flat = [v for vs in vals.values() for v in vs]
             mean = sum(flat) / len(flat) if flat else None

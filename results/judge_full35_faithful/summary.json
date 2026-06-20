@@ -1,0 +1,49 @@
+{
+  "A": {
+    "root_cause_entity_f1": {
+      "mean": 0.4083,
+      "n_trials": 105,
+      "n_scenarios": 35
+    },
+    "entity_pass_k": "4/35",
+    "propagation_chain": {
+      "mean": 0.5582,
+      "n_trials": 105,
+      "n_scenarios": 35
+    },
+    "root_cause_reasoning": {
+      "mean": 0.4643,
+      "n_trials": 105,
+      "n_scenarios": 35
+    },
+    "fault_localization_component_identification": {
+      "mean": 0.8286,
+      "n_trials": 105,
+      "n_scenarios": 35
+    }
+  },
+  "B": {
+    "root_cause_entity_f1": {
+      "mean": 0.5606,
+      "n_trials": 105,
+      "n_scenarios": 35
+    },
+    "entity_pass_k": "7/35",
+    "propagation_chain": {
+      "mean": 0.5907,
+      "n_trials": 104,
+      "n_scenarios": 35
+    },
+    "root_cause_reasoning": {
+      "mean": 0.5595,
+      "n_trials": 105,
+      "n_scenarios": 35
+    },
+    "fault_localization_component_identification": {
+      "mean": 0.8476,
+      "n_trials": 105,
+      "n_scenarios": 35
+    }
+  },
+  "_note": "root_cause_reasoning re-scored after folding B's synonym explanation keys (rationale/reason/evidence/...) into 'reasoning'; the original extractor read only 'reasoning' and fed the judge blanks for ~73% of B's entities."
+}

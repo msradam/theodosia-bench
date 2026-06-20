@@ -77,14 +77,27 @@ _patch_change_analyzer()
 MAX_CHARS = 6000
 
 
+_REASONING_SYNONYMS = ("reasoning", "rationale", "reason", "evidence", "explanation", "description")
+
+
 def normalize_entities(entities: Any) -> list:
-    """Accept the entity object the agent emits and normalize its identity field to
-    `name`. The model sometimes keys it `entity` (the judge's own field name) instead of
-    `name`; both mean the same thing, so map it rather than drop the entity to a null id."""
+    """Normalize the entity object the agent emits to the schema the prompt asks for:
+    `name` for identity and `reasoning` for the explanation. The model (especially through
+    the step interface, primed by `record_hypothesis(entities, rationale)`) keys these
+    inconsistently: `entity` for the name, and the explanation under any of rationale /
+    reason / evidence / explanation / description. Fold the synonyms in rather than drop
+    the field, which would feed the judge a blank where the model did supply text."""
     out = []
     for e in entities or []:
-        if isinstance(e, dict) and "name" not in e and "entity" in e:
-            e = {**e, "name": e["entity"]}
+        if isinstance(e, dict):
+            e = dict(e)
+            if "name" not in e and "entity" in e:
+                e["name"] = e["entity"]
+            if not e.get("reasoning"):
+                for k in _REASONING_SYNONYMS:
+                    if e.get(k):
+                        e["reasoning"] = e[k]
+                        break
         out.append(e)
     return out
 
