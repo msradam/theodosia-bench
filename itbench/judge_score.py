@@ -101,8 +101,17 @@ def run_cli(outputs: Path, result: Path, criterion: str) -> bool:
         "--max-concurrent",
         "10",
     ]
-    subprocess.run(cmd, cwd=EVAL_DIR, capture_output=True, text=True)
-    return result.exists()
+    r = subprocess.run(cmd, cwd=EVAL_DIR, capture_output=True, text=True)
+    ok = result.exists()
+    if not ok:
+        tail = (r.stderr or "")[-600:]
+        if "credit balance is too low" in tail:
+            raise SystemExit(
+                "Anthropic credit balance exhausted mid-scoring; top up and re-run."
+            )
+        with open(result.parent / "_failures.log", "a") as f:
+            f.write(f"\n=== {criterion} {outputs} rc={r.returncode} ===\n{tail}\n")
+    return ok
 
 
 def per_trial_values(result: Path, criterion: str) -> dict:
@@ -120,9 +129,14 @@ def per_trial_values(result: Path, criterion: str) -> dict:
 
 def score_criterion(outputs: Path, work: Path, criterion: str) -> dict:
     """Run a criterion; on aggregator crash, fall back to per-scenario and collect raw."""
+    n_scen = len(list(outputs.glob("Scenario-*")))
     whole = work / f"{criterion}.json"
     if run_cli(outputs, whole, criterion):
-        return per_trial_values(whole, criterion)
+        vals = per_trial_values(whole, criterion)
+        # Accept only if every scenario yielded a numeric trial; otherwise some trials hit
+        # the aggregator crash or a transient judge error, so recover them per scenario.
+        if len(vals) >= n_scen:
+            return vals
     # fallback: per scenario (and per trial for any scenario that still crashes)
     vals: dict[str, list] = {}
     for scen in sorted(outputs.glob("Scenario-*")):
@@ -155,7 +169,8 @@ def main() -> None:
     for v in ("JUDGE_BASE_URL", "JUDGE_API_KEY", "JUDGE_MODEL"):
         if not os.environ.get(v):
             sys.exit(f"missing env {v}")
-    out = Path(args.out)
+    # Absolute: the CLI runs with cwd=EVAL_DIR, so relative -o/-r would resolve there.
+    out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     inputs = out / "eval_inputs"
     extract(Path(args.runs), inputs)
