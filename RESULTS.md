@@ -1,9 +1,8 @@
 # Does enforcing a procedure with a state machine make an LLM agent more reliable?
 
-Preliminary benchmark on SRE incident diagnosis. The question is whether taking a fixed
-agent and mounting its procedure as a gated finite-state machine, with nothing else
-changed, improves how reliably it diagnoses incidents. The answer here is yes, on the
-benchmark's own judge, with statistical significance on the primary metric.
+Preliminary benchmark on SRE incident diagnosis. Take a fixed agent, mount its procedure as
+a gated finite-state machine, change nothing else: does it diagnose incidents more reliably?
+Here, yes, on the benchmark's own judge, with significance on the primary metric.
 
 ## Headline
 
@@ -20,10 +19,9 @@ LLM judge (`claude-sonnet-4-6`), run through its unmodified CLI.
 | entity pass^k (3/3 trials correct) | 4/35 | **7/35** | +3 |
 
 The gated agent wins on every metric. The root-cause entity gain is significant under a
-paired test across the 35 scenarios (Wilcoxon signed-rank p=0.0097, paired t p=0.0038; B
-better on 15 scenarios, worse on 8, tied on 12). Both arms completed all 105 runs; the
-gated arm produced 5 invalid-transition refusals across 105 runs and recovered from all of
-them.
+paired test (Wilcoxon p=0.0097, paired t p=0.0038; the gated arm is better on 15 scenarios,
+worse on 8, tied on 12). Both arms completed all 105 runs; the gated arm refused 5 invalid
+transitions and recovered from each.
 
 An independent, judge-free check agrees: a deterministic root-cause-hit proxy (does a
 contributing entity match the ground-truth root-cause group, namespace-disambiguated)
@@ -32,17 +30,16 @@ alone.
 
 ## The three tiers
 
-The experiment is structured as three tiers that isolate what the state machine
-contributes.
+Three tiers isolate what the state machine contributes.
 
-- **Tier 1 — Raw.** The agent gets the tools directly and the procedure as prose. It
+- **Tier 1: Raw.** The agent gets the tools directly and the procedure as prose. It
   calls tools in any order and decides when to stop. This is the baseline.
-- **Tier 2 — Raw encoded as a gated FSM.** The same procedure, compiled into a finite-state
+- **Tier 2: Raw encoded as a gated FSM.** The same procedure, compiled into a finite-state
   machine and mounted as an MCP server by [Theodosia](https://github.com/msradam/theodosia).
   The agent acts through a single `step` tool; at each point only some actions are
   reachable, and an out-of-order call is refused with the set of valid actions. This is the
   bare minimum gate: enforce the procedure, change nothing else.
-- **Tier 3 — State machine as an agent harness.** Identical to Tier 2 except the machine
+- **Tier 3: State machine as an agent harness.** Identical to Tier 2 except the machine
   also maintains state: it accumulates the hypotheses recorded and the evidence gathered
   into a case file and surfaces that back to the agent, so the diagnosis is assembled from
   accumulated structured state rather than reconstructed from the context window.
@@ -58,16 +55,16 @@ offline snapshot. The only thing that changes across tiers is the access pattern
 ```mermaid
 flowchart TB
     GT["ScenarioTools<br/>11 tool implementations<br/>over one offline ITBench-Lite snapshot"]
-    subgraph TIER1["Tier 1 — Raw"]
+    subgraph TIER1["Tier 1: Raw"]
       direction LR
       A1["Haiku agent"] -->|"native calls, any order"| N1["11 MCP tools"]
     end
-    subgraph TIER2["Tier 2 — Gated FSM (bare gate)"]
+    subgraph TIER2["Tier 2: Gated FSM (bare gate)"]
       direction LR
       A2["Haiku agent"] -->|"step(action, inputs)"| S2["single step tool"]
       S2 --> B2["Burr FSM · reachability gate"]
     end
-    subgraph TIER3["Tier 3 — State machine as harness"]
+    subgraph TIER3["Tier 3: State machine as harness"]
       direction LR
       A3["Haiku agent"] -->|"step(action, inputs)"| S3["single step tool"]
       S3 --> B3["Burr FSM · gate + accumulated case file"]
@@ -150,9 +147,9 @@ and was computed before any name-key normalization, so it is robust to the extra
 
 ## Validity controls
 
-Naive benchmarking on this task produces a result that flips sign depending on
-measurement choices. Seven such confounds were found and controlled before the result
-above was trusted. Each is documented in the git history with the before and after.
+On this task, naive benchmarking produces a result that flips sign with the measurement
+choices. Seven confounds, each found and controlled before the result above could be
+trusted, are documented in the git history with the before and after.
 
 1. **Custom scorer.** A local deterministic scorer that enforced the entity `kind` label
    manufactured the opposite result. Retired in favor of ITBench's own LLM judge.
