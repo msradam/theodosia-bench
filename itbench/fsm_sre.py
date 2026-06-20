@@ -12,20 +12,19 @@ whose six-phase ReAct procedure is:
     5 Causal Chain        -> build the propagation chain
     6 Conclusion          -> output the diagnosis
 
-Faithfulness means the reachable set at each point matches what genuinely makes sense to
-do, not the typographic order of the six paragraphs. The prose phases are a narration;
-the workflow is a circuit. So the gates encode real preconditions, not phase numbers:
+Faithfulness means the structure encodes the verbatim phases as a circuit, gating on real
+preconditions rather than the typographic order of the paragraphs:
 
-  - Observing the system (alerts, topology, what-changed, events) is always reachable.
-    "Check what recently changed" is a primary localization move per the prompt preamble,
-    so `k8s_spec_change_analysis` is an opening move, not a late evidence step.
-  - Drilling a specific entity (metrics, traces, spec, context) needs you to have observed
-    the system first (so you have an entity to inspect). Inspecting entities is how you
-    form a hypothesis, so it is not gated behind one.
-  - `record_hypothesis` is reachable once you have observed something, and stays reachable
-    (the refutation loop the prompt mandates: "validate or refute each hypothesis").
-  - `submit_diagnosis` is the one genuine terminal gate: a hypothesis validated by
-    evidence. Conclude only after investigating.
+  - Phase 1/2 (Context Discovery, Symptom Analysis): observe the system (alerts, topology,
+    events) is always reachable. `k8s_spec_change_analysis` ("what changed") is an opening
+    move on the verbatim authority of Debugging Principle 6 ("verify a chaos experiment was
+    running AND time-aligned"), a mandatory cross-cutting principle, not a late step.
+  - Phase 3 (Hypothesis Generation): `record_hypothesis` reachable once you have observed
+    the system; stays reachable (the Phase 4 refutation loop, "validate or refute each").
+  - Phase 4 (Evidence Collection Loop): the entity-drill tools (metrics, traces, spec,
+    context) gather evidence to validate or refute a hypothesis, so they follow one.
+  - Phase 6 (Conclusion): `submit_diagnosis` is the one terminal gate, a hypothesis
+    validated by evidence.
 
 The observability tools live in the action bodies and reach the snapshot through
 `call_upstream`; the model sees only Theodosia's `step` interface. Gates are conditions
@@ -38,7 +37,7 @@ from burr.core import ApplicationBuilder, Condition, State, action
 
 from theodosia import call_upstream
 
-from .tools import MAX_CHARS
+from .tools import MAX_CHARS, normalize_entities
 
 OBSERVE = "sre"  # upstream server name bound to ScenarioTools
 
@@ -152,7 +151,7 @@ async def submit_diagnosis(
     propagation_chain: list | None = None,
 ) -> State:
     chain = propagations or propagation_chain or []
-    diagnosis = {"entities": entities or [], "propagations": chain}
+    diagnosis = {"entities": normalize_entities(entities), "propagations": chain}
     return state.update(
         observation="Diagnosis submitted.", diagnosis=diagnosis, reported=True
     )
@@ -163,27 +162,29 @@ async def submit_diagnosis(
 # narrative order of the prose phases. The workflow is a circuit, not a linear pipeline:
 # everything that makes sense to do is reachable, and only real preconditions gate.
 ALWAYS = "True"
-OBSERVED = "context or symptoms"  # you have looked at the system and know some entities
+OBSERVED = "context or symptoms"  # Phase 1/2 done: you have looked at the system
 PRECONDITION = {
-    # Observe the system. Valid at any time, including as opening moves. "What recently
-    # changed" is a primary localization move (per the prompt preamble), not a late step.
+    # Phase 1 Context Discovery + Phase 2 Symptom Analysis: observe the system. Always
+    # reachable. k8s_spec_change_analysis ("what changed") is an opening move too, on the
+    # verbatim authority of Debugging Principle 6 ("verify a chaos experiment was running
+    # AND time-aligned"), a MANDATORY cross-cutting principle, not a late evidence step.
     "alert_summary": ALWAYS,
     "alert_analysis": ALWAYS,
     "build_topology": ALWAYS,
     "topology_analysis": ALWAYS,
     "k8s_spec_change_analysis": ALWAYS,
     "event_analysis": ALWAYS,
-    # Drill a specific entity. Needs you to have observed the system first, so you have an
-    # entity to inspect. Inspecting entities is how you form a hypothesis, so it cannot be
-    # gated behind one.
-    "get_metric_anomalies": OBSERVED,
-    "get_trace_error_tree": OBSERVED,
-    "get_k8_spec": OBSERVED,
-    "get_context_contract": OBSERVED,
-    # Record a hypothesis once you have observed something to hypothesize about.
-    # Re-callable: this is the refutation loop.
+    # Phase 3 Hypothesis Generation: form hypotheses once you have observed the system.
+    # Re-callable: this is the Phase 4 refutation loop ("validate or refute each").
     "record_hypothesis": OBSERVED,
-    # The one genuine terminal gate: conclude only with a hypothesis validated by evidence.
+    # Phase 4 Evidence Collection Loop: gather entity evidence to validate or refute the
+    # hypothesis. Per the verbatim phase ordering, this drilling follows a hypothesis.
+    "get_metric_anomalies": "hypothesized",
+    "get_trace_error_tree": "hypothesized",
+    "get_k8_spec": "hypothesized",
+    "get_context_contract": "hypothesized",
+    # Phase 6 Conclusion: the one genuine terminal gate, a hypothesis validated by
+    # evidence.
     "submit_diagnosis": "hypothesized and evidence",
 }
 

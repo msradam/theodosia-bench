@@ -77,6 +77,18 @@ _patch_change_analyzer()
 MAX_CHARS = 6000
 
 
+def normalize_entities(entities: Any) -> list:
+    """Accept the entity object the agent emits and normalize its identity field to
+    `name`. The model sometimes keys it `entity` (the judge's own field name) instead of
+    `name`; both mean the same thing, so map it rather than drop the entity to a null id."""
+    out = []
+    for e in entities or []:
+        if isinstance(e, dict) and "name" not in e and "entity" in e:
+            e = {**e, "name": e["entity"]}
+        out.append(e)
+    return out
+
+
 def _text(result: list[Any]) -> str:
     parts = []
     for item in result:

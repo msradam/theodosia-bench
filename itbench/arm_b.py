@@ -33,6 +33,7 @@ from theodosia import mount
 from .driver import run_query
 from .fsm_sre import build_sre_app
 from .machinery import ACTION_NAMES, format_step_result, machinery_block
+from .tools import normalize_entities
 from .prompt import USER_PROMPT, WORKFLOW
 from .sre_mcp import make_sre_server
 
@@ -104,7 +105,7 @@ async def run_arm_b(
                 diagnosis = state.get("diagnosis") if isinstance(state, dict) else None
                 if not diagnosis:
                     diagnosis = {
-                        "entities": inputs.get("entities") or [],
+                        "entities": normalize_entities(inputs.get("entities")),
                         "propagations": inputs.get("propagations")
                         or inputs.get("propagation_chain")
                         or [],

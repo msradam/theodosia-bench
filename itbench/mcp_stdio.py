@@ -27,6 +27,7 @@ from theodosia import mount
 from .fsm_sre import build_sre_app
 from .machinery import format_step_result
 from .sre_mcp import make_sre_server
+from .tools import normalize_entities
 
 _holder: dict = {"arm": None, "diagnosis": None, "refusals": [], "steps": []}
 _OUT: str | None = None
@@ -84,7 +85,7 @@ def build_arm_b() -> FastMCP:
             if not diag:
                 inp = inputs or {}
                 diag = {
-                    "entities": inp.get("entities") or [],
+                    "entities": normalize_entities(inp.get("entities")),
                     "propagations": inp.get("propagations")
                     or inp.get("propagation_chain")
                     or [],
@@ -106,7 +107,7 @@ def build_arm_a() -> FastMCP:
         """Submit the final diagnosis. Call once when done. propagations is the causal
         chain as objects with source and target."""
         _holder["diagnosis"] = {
-            "entities": entities or [],
+            "entities": normalize_entities(entities),
             "propagations": propagations or [],
         }
         _persist()

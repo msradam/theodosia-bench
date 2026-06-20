@@ -15,7 +15,7 @@ from claude_agent_sdk import create_sdk_mcp_server, tool
 
 from .driver import run_query
 from .prompt import ARM_A_SYSTEM, USER_PROMPT
-from .tools import ScenarioTools
+from .tools import ScenarioTools, normalize_entities
 
 
 def _build_server(tools: ScenarioTools, holder: dict[str, Any]):
@@ -140,13 +140,14 @@ def _build_server(tools: ScenarioTools, holder: dict[str, Any]):
 
     @tool(
         "submit_diagnosis",
-        "Submit the final diagnosis. Call exactly once when done. propagations is the "
-        "causal chain as objects with source and target.",
+        "Submit the final diagnosis. Call exactly once when done. `entities` is a list of "
+        "objects, each {name: 'namespace/Kind/name', contributing_factor: bool, reasoning: "
+        "str}. `propagations` is the causal chain as objects with source and target.",
         {"entities": list, "propagations": list},
     )
     async def submit_diagnosis(args):
         holder["diagnosis"] = {
-            "entities": args.get("entities") or [],
+            "entities": normalize_entities(args.get("entities")),
             "propagations": args.get("propagations")
             or args.get("propagation_chain")
             or [],
