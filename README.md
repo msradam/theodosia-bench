@@ -105,7 +105,7 @@ set, every recorded hypothesis, the diagnosis, and token usage. A local MLX back
 itbench/    ITBench SRE harness: FSM, both arms, runner, ITBench-judge aggregator
 fsm/        per-domain policy-as-FSM Burr graphs (tau2)
 harness/    tau2 agent adapter routing tool selection through Theodosia
-results/    run outputs (pilot.json is the canonical ITBench A/B)
+results/    run outputs (full35_faithful.json is the canonical Tier 1/Tier 2 run)
 docs/       writeup, repro steps, scoping and design notes
 RESULTS.md  ITBench A/B numbers and limitations
 ITBENCH_FSM.md / ITBENCH_INTROSPECTION.md / SETUP.md
