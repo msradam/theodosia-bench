@@ -94,7 +94,7 @@ set, every recorded hypothesis, the diagnosis, and token usage. A local MLX back
   native tool calls, so the measured gain is a lower bound on the enforcement effect.
 - **Using the state, not just the gate, looks like more.** Tier 3 (the machine maintains an
   accumulated case file and surfaces it) produces complete, well-reasoned diagnoses in
-  smoke tests. Full scoring is pending.
+  smoke tests; scoring it at scale is the lead next step.
 - **Most of the work was making the comparison fair.** Seven measurement confounds each
   flipped the sign before being controlled; the methodology and the controls are in
   [RESULTS.md](RESULTS.md).

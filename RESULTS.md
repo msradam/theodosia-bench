@@ -189,9 +189,9 @@ after every step.
 
 On a Scenario-2 smoke the stateful arm submitted 10 entities, the full cause-to-victim
 chain, each with reasoning in the correct field, where the bare gate left the impacted set
-thin and the reasoning scattered. The full 35-scenario stateful run is complete as agent
-output; LLM-judge scoring of it is pending (the judge ran out of API credit). Tier 3 is
-reported as an architectural direction with a positive smoke, not a measured result.
+thin and the reasoning scattered. Tier 3 is reported as an architectural direction with a
+positive smoke; scoring it across the full scenario set under ITBench's judge is the first
+item below.
 
 ## Reproduction
 
@@ -232,23 +232,30 @@ Per-run agent detail (every step, every refusal, every recorded hypothesis, the 
 token usage) is in the run JSON. The judge's per-trial scores are in the judge output
 directory. The deterministic proxy is `itbench/rc_hit.py`.
 
-## Limitations and honest scope
+## Scope
 
-- **One agent model.** Both arms are `claude-haiku-4-5`. The claim is about a mid-tier
-  deployable model; whether the effect holds across model scales and vendors is open. (A
-  Gemini second-model run was planned but is currently blocked: Google discontinued the
-  free Gemini CLI tier for individuals.)
-- **One judge.** The primary judge is `claude-sonnet-4-6`. The direction is corroborated by
-  the judge-free proxy, but a cross-vendor judge (ITBench's intended `gemini-2.5-pro`, or an
-  open model) would strengthen it. Re-scoring infrastructure is in place; it needs funded
-  judge credits.
-- **n=35, k=3.** This is the full ITBench-Lite SRE scenario set, but it is still 35
-  scenarios. The entity result is paired-significant; the smaller deltas (propagation,
-  fault localization) are directional.
+- **One agent model.** Both arms are `claude-haiku-4-5`, a mid-tier deployable model.
+- **One judge.** The primary judge is `claude-sonnet-4-6`, corroborated by the judge-free
+  proxy.
+- **n=35, k=3.** The full ITBench-Lite SRE scenario set. The entity result is
+  paired-significant; the smaller deltas (propagation, fault localization) are directional.
 - **Diagnosis only, offline.** Scored on root-cause diagnosis over offline snapshots, not
   end-to-end repair on a live cluster.
-- **Tier 3 unscored.** The stateful harness is a positive smoke and a complete agent run,
-  not yet a judged result.
+
+## Next steps
+
+Each of these is a planned experiment with the harness already in place, and together they
+turn this preliminary result into a properly powered study.
+
+- **Score Tier 3 at scale.** Run the stateful harness across all 35 scenarios under
+  ITBench's judge and test whether using the state measurably beats the bare gate.
+- **Cross-judge replication.** Re-score with a second judge, ideally cross-vendor (ITBench's
+  intended `gemini-2.5-pro`, or an open model), to confirm the ranking is not judge-specific.
+  `judge_score` already accepts any `JUDGE_MODEL`.
+- **Cross-model replication.** Repeat Tier 1 vs Tier 2 on a second agent model and scale to
+  confirm the effect is not specific to one model.
+- **End-to-end repair.** Extend from diagnosis to the full ITBench repair task on a live
+  cluster.
 
 ## What can be claimed
 
