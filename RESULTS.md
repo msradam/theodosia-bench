@@ -23,10 +23,14 @@ paired test (Wilcoxon p=0.0097, paired t p=0.0038; the gated arm is better on 15
 worse on 8, tied on 12). Both arms completed all 105 runs; the gated arm refused 5 invalid
 transitions and recovered from each.
 
-An independent, judge-free check agrees: a deterministic root-cause-hit proxy (does a
-contributing entity match the ground-truth root-cause group, namespace-disambiguated)
-gives the gated arm 52% versus the raw arm 44%. The result does not rest on the LLM judge
-alone.
+The win splits into both precision (0.369 to 0.525, p=0.014) and recall (0.514 to 0.648,
+p=0.006). The precision half is the robust, format-independent driver: the gated agent
+marks control-plane noise (`kube-system`, `cluster-wide`) as a contributing factor in 31%
+of runs versus 48% for the raw agent. The recall half is partly a naming effect: the judge
+credits the gated agent's loosely-formatted entity names, and a strict deterministic matcher
+that requires the full `namespace/Kind/name` ties the two arms on root-cause hit. So the
+robust claim is improved precision through noise suppression; the recall edge holds under the
+benchmark's own semantic scoring but not under strict string matching.
 
 ## The three tiers
 
@@ -127,8 +131,7 @@ conclude without investigating.
 
 ## Why the gated agent wins, and why the grading is fair
 
-The win is genuine localization, not a scoring artifact. From the judge's own per-entity
-match labels:
+The robust driver is precision, not verbosity. From the judge's own per-entity match labels:
 
 | from the judge's match data (per trial) | Tier 1: raw | Tier 2: gated |
 |---|---|---|
@@ -137,13 +140,22 @@ match labels:
 | wrong (false positive) | 1.26 | **1.08** |
 | precision | 0.369 | **0.525** |
 
-Both arms list essentially the same number of contributing factors, so the difference is
-not verbosity or over-listing. The gated agent identifies the actual root-cause entity
-more often (more true positives) at the same listing discipline. The judge applies
-ITBench's published precision/recall/F1 rubric with alias-aware, kind-relaxed semantic
-matching, the same rubric to both arms (it accepts, for example, a `Schedule` resource for
-a ground-truth `StressChaos`). The headline entity number does not use the reasoning field
-and was computed before any name-key normalization, so it is robust to the extraction.
+Both arms list the same number of contributing factors, so the difference is not
+over-listing in the count. It is composition: the raw agent's contributing factors are
+noisier. The clearest, format-independent measure is control-plane noise: the raw agent
+marks a `kube-system` or `cluster-wide` entity as a contributing factor in 48% of runs (95
+entities total), the gated agent in 31% (60). Forcing a hypothesis and evidence before
+concluding stops the agent from blaming things it never investigated.
+
+The recall side (the gated agent matching more ground-truth root causes) is real under the
+judge but partly a naming effect: the judge applies ITBench's published rubric with
+alias-aware, kind-relaxed semantic matching (it accepts, for example, a `Schedule` resource
+for a ground-truth `StressChaos`), and it forgives the gated agent's loosely-formatted
+names. A strict deterministic matcher that requires the full `namespace/Kind/name` ties the
+two arms on root-cause hit (43% vs 42%). So the robust, format-independent part of the win
+is precision through noise suppression; the recall edge holds under semantic scoring, which
+is ITBench's own scoring, but not under strict string matching. The headline entity number
+does not use the reasoning field and was computed before any name-key normalization.
 
 ## Validity controls
 
@@ -233,8 +245,8 @@ directory. The deterministic proxy is `itbench/rc_hit.py`.
 ## Scope
 
 - **One agent model.** Both arms are `claude-haiku-4-5`, a mid-tier deployable model.
-- **One judge.** The primary judge is `claude-sonnet-4-6`, corroborated by the judge-free
-  proxy.
+- **One judge.** The primary judge is `claude-sonnet-4-6`. A strict deterministic check
+  corroborates the precision side but ties on recall, so cross-judge replication matters.
 - **n=35, k=3.** The full ITBench-Lite SRE scenario set. The entity result is
   paired-significant; the smaller deltas (propagation, fault localization) are directional.
 - **Diagnosis only, offline.** Scored on root-cause diagnosis over offline snapshots, not
@@ -258,10 +270,13 @@ turn this preliminary result into a properly powered study.
 ## What can be claimed
 
 On a mid-tier model, holding model, prompt, tools, and data fixed, mounting ITBench's own
-SRE procedure as a Theodosia-gated state machine significantly improves root-cause entity
-identification over the raw prompted agent (entity F1 0.561 vs 0.408, paired p<0.01), and
-improves every other metric ITBench scores, with a 100% completion rate and a
-machine-checkable decision trace. The result is conservative (the gated interface is the
-harder one), fair (the benchmark's own judge, symmetric rubric, win driven by localization
-not verbosity), and corroborated by a judge-free measure. It is preliminary in scope (one
-model, one judge, 35 scenarios) and is presented as a basis for a properly powered study.
+SRE procedure as a Theodosia-gated state machine significantly improves root-cause entity F1
+over the raw prompted agent (0.561 vs 0.408, paired p<0.01) and improves every other metric
+ITBench scores, with a 100% completion rate and a machine-checkable decision trace. The
+robust, format-independent driver is precision: the gate suppresses control-plane noise in
+the conclusion (it blames `kube-system` in 31% of runs versus 48%). The recall side adds to
+the F1 win under ITBench's semantic scoring but ties under strict name matching, so it is not
+claimed independently. The result is conservative (the gated interface is the harder one) and
+fair (the benchmark's own judge, the same rubric to both arms). It is preliminary in scope
+(one model, one judge, 35 scenarios) and is presented as a basis for a properly powered
+study.

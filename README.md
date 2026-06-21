@@ -24,9 +24,11 @@ scenarios x 3 trials, scored by ITBench's **own** `itbench_evaluations` LLM judg
 
 Mounting the procedure as a gated state machine improves every metric ITBench scores. The
 root-cause entity gain is significant under a paired test (Wilcoxon p=0.0097, paired t
-p=0.0038, n=35), and it is genuine localization, not over-listing: both arms name the same
-number of contributing factors, but the gated agent gets more of them right. An independent
-judge-free proxy agrees (gated 52% vs raw 44% root-cause hit).
+p=0.0038, n=35) and robust (it survives dropping the largest scenario; bootstrap 95% CI on
+the delta is [+0.06, +0.25]). The robust driver is precision: the gate suppresses
+control-plane noise in the conclusion, marking `kube-system` entities as a cause in 31% of
+runs versus 48% for the raw agent. (The recall side adds to the win under ITBench's semantic
+judge but ties under strict name matching, so it is not claimed on its own.)
 
 This result survived seven measurement confounds that each flipped the sign until the
 comparison was made fair (custom scorer, missing data, untyped tool surface, observation
@@ -87,9 +89,10 @@ set, every recorded hypothesis, the diagnosis, and token usage. A local MLX back
 - **The bare gate improves diagnosis quality.** On all 35 scenarios, scored by ITBench's
   own judge, the gated agent beats the raw agent on every metric (root-cause entity F1
   0.561 vs 0.408, paired p<0.01), holding model, prompt, tools, and data fixed.
-- **The win is real localization, not over-listing.** Both arms name the same number of
-  contributing factors; the gated agent gets more of them right (0.68 vs 0.52 true
-  positives per trial).
+- **The robust driver is precision, not localization.** Both arms name the same number of
+  contributing factors, but the gate suppresses control-plane noise: it marks `kube-system`
+  entities as a cause in 31% of runs versus 48% for the raw agent. The recall side adds to
+  the win under ITBench's semantic judge but ties under strict name matching.
 - **The result is conservative.** The single-`step` interface is harder for the model than
   native tool calls, so the measured gain is a lower bound on the enforcement effect.
 - **Using the state, not just the gate, is implemented but not yet shown to help.** Tier 3

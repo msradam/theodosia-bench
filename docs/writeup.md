@@ -40,10 +40,13 @@ ITBench's judge:
 | fault localization | 0.829 | 0.848 | +0.019 |
 
 The gated agent wins on every metric. The entity gain is significant across the 35 scenarios
-(paired Wilcoxon p=0.0097). And it is real localization, not an artifact of one arm being
-chattier: both arms name the same number of contributing factors (1.78 vs 1.75 per trial),
-but the gated agent gets more of them right (0.68 vs 0.52 true positives). An independent,
-judge-free proxy agrees: gated 52% vs raw 44% root-cause hit.
+(paired Wilcoxon p=0.0097) and robust: it survives dropping the largest scenario, and the
+bootstrap 95% confidence interval on the delta is [+0.06, +0.25]. The robust driver is
+precision. Both arms name the same number of contributing factors (1.78 vs 1.75 per trial),
+but the gate suppresses control-plane noise: the raw agent blames a `kube-system` entity in
+48% of runs, the gated agent in 31%. The recall side adds to the F1 win under ITBench's
+semantic judge, but a strict deterministic matcher that requires the full name ties the two
+arms on root-cause hit, so the recall edge is not claimed independently.
 
 ## The part that took the most work: making it fair
 
@@ -112,7 +115,8 @@ ITBench's own procedure as a Theodosia-gated state machine significantly improve
 identification over the raw agent (entity F1 0.561 vs 0.408, paired p<0.01) and improves
 every metric ITBench scores, with a machine-checkable decision trace.
 
-Cannot yet claim: that it generalizes across models (one model tested) or judges (one judge,
-corroborated by a judge-free proxy), or that the stateful harness (Tier 3) beats the bare
-gate (implemented, but the preliminary signal does not yet show an improvement). These are
-the next experiments, and they are why this is preliminary.
+Cannot yet claim: that the recall side holds without semantic name matching (it ties under
+strict matching, so only the precision side is format-independent); that it generalizes
+across models (one model tested) or judges (one judge); or that the stateful harness (Tier
+3) beats the bare gate (implemented, but the preliminary signal does not yet show an
+improvement). These are the next experiments, and they are why this is preliminary.
